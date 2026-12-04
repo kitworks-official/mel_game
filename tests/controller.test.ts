@@ -109,3 +109,19 @@ test('reduced-motion preference disables bob, landing displacement and sprint FO
     assert.ok(s.camera.position.equals(baseline)); assert.equal(s.camera.fov, 68);
   } finally { s.dispose(); }
 });
+
+test('exhaustion limits the existing controller to walking, without replacing its inertia', () => {
+  const s = setup();
+  try {
+    s.event('keydown', { code: 'KeyW' }); s.event('keydown', { code: 'ShiftLeft' });
+    s.tick(672);
+    assert.equal(s.controller.stats.isExhausted, true); assert.equal(s.controller.sprinting, false);
+    // Velocity decays smoothly from sprint speed rather than snapping to walking speed.
+    assert.ok(Math.abs(s.controller.velocity.z) > 3.35);
+    s.tick(120);
+    assert.ok(Math.abs(s.controller.velocity.z + 3.35) < 0.01);
+    const before = s.controller.stats.stamina;
+    s.doc.pointerLockElement = null; s.event('pointerlockchange'); s.tick(240);
+    assert.equal(s.controller.stats.stamina, before);
+  } finally { s.dispose(); }
+});

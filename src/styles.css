@@ -72,3 +72,51 @@ kbd { font: 9px 'Courier New', monospace; color: #e2e7d8; border: 1px solid #c3c
 @media (max-height: 700px) { h1 { font-size: 64px; margin: 17px 0; } .entry-panel { bottom: 100px; } .entry-actions { margin-top: 20px; } .masthead { top: 24px; } .controls-bar { height: 63px; } .map-note { width: 140px; } .courtyard-plan { width: 140px; } }
 @media (max-width: 700px) { .masthead { left: 24px; right: 24px; top: 24px; } .wordmark { font-size: 22px; } .weather { font-size: 9px; } .entry-panel { left: 26px; right: 24px; bottom: 127px; } h1 { font-size: clamp(48px, 12vw, 72px); } .map-note, .build-label, .controls-label, .desktop-note { display: none; } .intro-copy { font-size: 11px; } .desktop-break { display: none; } .controls-bar { left: 24px; right: 24px; height: 80px; align-items: flex-start; padding-top: 16px; } .controls { flex-wrap: wrap; gap: 9px 13px; } .control { font-size: 9px; gap: 5px; } kbd { padding: 3px 4px; font-size: 8px; } .mobile-warning { display: block; position: absolute; bottom: 14px; left: 24px; font: 8px 'Courier New', monospace; color: #b9c5b8; } .walk-status { right: 24px; bottom: 100px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Iteration 02: additions to the existing courtyard HUD, not a new interface. */
+.audio-readout { margin-top: 10px; font-size: 8px; color: #c3cbb8; }
+.audio-settings { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.audio-settings summary { cursor: pointer; font: 9px 'Courier New', monospace; color: #d6ddcc; list-style: none; }
+.audio-settings summary::-webkit-details-marker { display: none; }
+.audio-settings summary > span { float: right; }
+.audio-settings label { display: block; margin-top: 15px; font: 9px 'Courier New', monospace; color: #c0ccbd; }
+.audio-settings label > span { float: right; color: #a2b09f; }
+.audio-settings input { display: block; width: 100%; margin: 9px 0 0; accent-color: #c5cfb4; cursor: pointer; height: 3px; }
+.mute-button { width: 100%; padding: 8px 0; margin-top: 16px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: #d8e0ce; font-size: 10px; cursor: pointer; }
+.mute-button kbd { float: right; padding: 0; border: 0; background: none; }
+.map-note .audio-help, .map-note .audio-warning { font: 8px/1.7 'Courier New', monospace; margin: 9px 0 0; }
+.map-note .audio-warning { color: #d8b99a; }
+.player-hud { position: absolute; bottom: 98px; left: 44px; display: flex; align-items: flex-end; gap: 30px; pointer-events: none; text-shadow: 0 1px 6px #102521; }
+.vitals { width: 188px; }
+.stat-heading { display: flex; justify-content: space-between; font: 9px 'Courier New', monospace; letter-spacing: .06em; color: #e5e9da; }
+.stat-max { opacity: .4; }
+.stat-track { height: 3px; background: #b6c4aa30; margin-top: 8px; width: 100%; }
+.stat-track > div { height: 100%; background: #c2cfb1; transition: width .16s linear; }
+.stamina-heading { margin-top: 15px; color: #bfccba; font-size: 8px; }
+.stamina-track > div { background: #829b8e; }
+.is-exhausted { color: #c9b296; }
+.is-exhausted > div { background: #b49b7f; }
+.flashlight-readout { display: flex; gap: 6px; align-items: center; margin-top: 13px; font: 7px 'Courier New', monospace; letter-spacing: .07em; color: #84958b; }
+.flashlight-readout.light-on { color: #cbd6b9; }
+.flashlight-readout kbd { padding: 0; margin-left: auto; font-size: 7px; border: 0; min-width: 0; background: none; color: inherit; opacity: .6; }
+.light-icon { font-size: 12px; line-height: 8px; transform: rotate(180deg); }
+.supply-list { border-left: 1px solid var(--line); padding-left: 24px; display: flex; flex-direction: column; gap: 13px; }
+.supply { display: flex; gap: 10px; align-items: center; }
+.supply img { object-fit: contain; width: 29px; height: 34px; filter: saturate(.7); }
+.supply-name { font-size: 10px; line-height: 1.4; color: #d2daca; }
+.supply-count { margin-left: 12px; font: 11px 'Courier New', monospace; color: #e3ead7; }
+.supply-effect { font: 7px 'Courier New', monospace; margin-top: 5px; color: #9eaf9e; }
+.supply-effect > span { margin-left: 6px; opacity: .65; }
+.supply-effect kbd { font-size: 7px; padding: 1px 3px; min-width: 12px; margin-right: 2px; }
+.supply-empty { opacity: .45; }
+.interaction-area { position: absolute; top: calc(50% + 52px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; flex-direction: column; gap: 13px; pointer-events: none; min-width: 250px; }
+.interaction-prompt { display: flex; align-items: center; gap: 13px; background: #172720c9; padding: 12px 17px; border: 1px solid #a6b99b44; }
+.interaction-prompt > kbd { padding: 7px 9px; font-size: 12px; }
+.interaction-prompt > div { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.interaction-prompt .eyebrow { font-size: 7px; color: #a5b69d; }
+.action-notice { color: #d3dcc5; text-align: center; font: 10px/1.7 'Courier New', monospace; background: #12231d9c; padding: 5px 11px; max-width: 330px; }
+.controls { gap: 15px; }
+@media (max-width: 1300px) { .controls-label, .build-label { display: none; } .controls-bar { justify-content: center; } }
+@media (max-width: 1050px) { .controls { gap: 11px; } .player-hud { gap: 22px; } .supply-list { padding-left: 18px; } }
+@media (max-width: 800px) { .controls { flex-wrap: wrap; justify-content: center; gap: 7px 12px; } .controls-bar { height: 82px; } .is-playing .controls-bar { height: 78px; align-items: center; } .control { font-size: 9px; gap: 5px; } kbd { padding: 4px; font-size: 8px; } .player-hud { bottom: 113px; } .walk-status { bottom: 110px; } }
+@media (max-width: 700px) { .player-hud { left: 24px; gap: 16px; bottom: 122px; } .vitals { width: 130px; } .supply-list { padding-left: 13px; } .supply-name { font-size: 9px; } .supply-effect { font-size: 6px; } .supply img { width: 22px; height: 28px; } .supply-count { margin-left: 6px; } .stat-heading { font-size: 8px; } .stamina-heading { font-size: 6px; } .walk-status { bottom: 240px; } .interaction-area { top: calc(50% + 25px); } .controls-bar { justify-content: flex-start; } .controls { justify-content: flex-start; } }

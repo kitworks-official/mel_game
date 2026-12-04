@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CollisionWorld, type Body } from './collision';
+import { PlayerStats } from './PlayerStats';
 
 export const SPAWN = { x: 2, y: 0.13, z: 24 };
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
@@ -17,7 +18,7 @@ export class FPSController {
   private callbacks: (() => void)[] = [];
   onLand: (speed: number) => void = () => {};
 
-  constructor(readonly camera: THREE.PerspectiveCamera, readonly element: HTMLElement, readonly world: CollisionWorld) {
+  constructor(readonly camera: THREE.PerspectiveCamera, readonly element: HTMLElement, readonly world: CollisionWorld, readonly stats = new PlayerStats()) {
     camera.rotation.order = 'YXZ';
     const listen = <K extends keyof DocumentEventMap>(type: K, callback: (event: DocumentEventMap[K]) => void) => {
       document.addEventListener(type, callback);
@@ -59,7 +60,8 @@ export class FPSController {
     const right = Number(this.keys.has('KeyD')) - Number(this.keys.has('KeyA'));
     const norm = Math.hypot(forward, right) || 1;
     const moving = !!(forward || right);
-    this.sprinting = moving && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+    const wantsSprint = moving && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+    this.sprinting = this.stats.updateStamina(dt, wantsSprint);
     const speed = this.sprinting ? 6.2 : 3.35;
     const tx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) / norm * speed;
     const tz = (-forward * Math.cos(this.yaw) - right * Math.sin(this.yaw)) / norm * speed;

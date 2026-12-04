@@ -3,31 +3,33 @@ import type { FPSController } from './FPSController';
 import { randomSeed } from './textures';
 
 export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
-  const fogColor = new THREE.Color('#92a0a2');
+  const fogColor = new THREE.Color('#35433e');
   scene.background = fogColor;
-  scene.fog = new THREE.Fog(fogColor, 23, 105);
+  // Dense enough to swallow the far slab, without losing the nearer courtyard edges.
+  scene.fog = new THREE.FogExp2(fogColor, 0.024);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.88;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  scene.add(new THREE.HemisphereLight('#c4d7e4', '#66695a', 2.1));
-  const sun = new THREE.DirectionalLight('#dbe4e7', 1.75);
+  scene.add(new THREE.HemisphereLight('#9aafa8', '#3b4435', 0.48));
+  const sun = new THREE.DirectionalLight('#abbfb5', 0.32);
   sun.position.set(-24, 52, 20); sun.target.position.set(0, 0, -3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 125 });
   sun.shadow.normalBias = 0.065; sun.shadow.bias = -0.0002;
   scene.add(sun, sun.target);
-  // The light and map are static: the shadow map only needs one render.
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  // Cache the static sun, while allowing the moving flashlight to refresh its own shadow.
+  renderer.shadowMap.autoUpdate = true;
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
 
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
   const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-  gradient.addColorStop(0, '#5e727f'); gradient.addColorStop(0.5, '#91a0a5'); gradient.addColorStop(1, '#aab2af');
+  gradient.addColorStop(0, '#202e2c'); gradient.addColorStop(0.5, '#35433e'); gradient.addColorStop(1, '#424e43');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
   const clouds = document.createElement('canvas'); clouds.width = 1024; clouds.height = 512;
   const cloudCtx = clouds.getContext('2d')!;
@@ -37,7 +39,7 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
     // Wrap across the UV seam; fade to a uniform color at the dome's poles.
     for (const offset of [-1024, 0, 1024]) {
       const cloud = cloudCtx.createRadialGradient(x + offset, y, 0, x + offset, y, radius);
-      cloud.addColorStop(0, 'rgba(212,218,210,0.065)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
+      cloud.addColorStop(0, 'rgba(145,164,148,0.04)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
       cloudCtx.fillStyle = cloud; cloudCtx.fillRect(0, 0, 1024, 512);
     }
   }

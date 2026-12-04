@@ -16,6 +16,26 @@ export class CollisionWorld {
     });
   }
 
+  /** Segment/AABB slab test for interaction occlusion. Endpoints are excluded. */
+  hasLineOfSight(from: Vec3, to: Vec3): boolean {
+    for (const collider of this.colliders) {
+      let near = 0, far = 1;
+      for (const axis of ['x', 'y', 'z'] as const) {
+        const delta = to[axis] - from[axis];
+        if (Math.abs(delta) < 1e-9) {
+          if (from[axis] < collider.min[axis] || from[axis] > collider.max[axis]) { near = 2; break; }
+        } else {
+          const a = (collider.min[axis] - from[axis]) / delta;
+          const b = (collider.max[axis] - from[axis]) / delta;
+          near = Math.max(near, Math.min(a, b));
+          far = Math.min(far, Math.max(a, b));
+        }
+      }
+      if (near <= far && far > 0.001 && near < 0.999) return false;
+    }
+    return true;
+  }
+
   private overlapsXZ(body: Body, c: Collider) {
     const p = body.position, r = body.radius;
     return p.x + r > c.min.x && p.x - r < c.max.x && p.z + r > c.min.z && p.z - r < c.max.z;
