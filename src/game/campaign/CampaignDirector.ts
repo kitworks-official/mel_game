@@ -1,10 +1,13 @@
+import type {Elevator} from './Elevator';
 import {LabScene} from '../lab/LabScene';
 import {freshLab} from '../lab/LabState';
 import { StoreScene } from '../store/StoreScene';
 import { freshStore } from '../store/StoreState';
 import { ForestScene } from '../forest/ForestScene';
 import { freshForest, INTRO_SEGMENTS } from '../forest/ForestState';
-import { ASSETS, FOREST_ASSETS } from '../assets';
+import {DruunFootage} from './DruunFootage';
+import type {DruunRide} from './DruunBehaviour';
+import { ASSETS, FOREST_ASSETS, DRUUN_ASSETS } from '../assets';
 import { VideoCharacter, ScriptedPath } from './VideoCharacter';
 import { DialogueSequence } from './DialogueSequence';
 import * as THREE from 'three';
@@ -38,8 +41,14 @@ export class CampaignDirector {
   readonly companion = new VideoCharacter('Друн', [
     { url: FOREST_ASSETS.idle, width: 1.1, height: .8, center: 1.4, muted: true },
     { url: FOREST_ASSETS.walk, width: 1.35, height: 1.95, center: .975, muted: true },
-    { url: ASSETS.druun, width: 2.6, height: 2.6*576/1024, center: 1.36, muted: true },
+    { url: ASSETS.druun, width: 1.42, height: .8, center: 1.4, muted: true },
     { url: FOREST_ASSETS.companionStrike, width:1.35,height:1.95,center:.975,muted:true,loop:false },
+    {url:DRUUN_ASSETS.afk,width:1.3,height:1.3*368/576,center:1.35,muted:true,loop:false},
+    {url:DRUUN_ASSETS.cheer,width:1.1,height:1.1*1080/1084,center:1.35,muted:true,loop:false},
+    {url:DRUUN_ASSETS.confused,width:1.4,height:2.2,center:1.48,muted:true,loop:false},
+    {url:DRUUN_ASSETS.look,width:1.1,height:2,center:1.41,muted:true,loop:false},
+    {url:ASSETS.druunFear,width:1.4,height:2.5,center:1.36,muted:true,loop:false},
+    {url:DRUUN_ASSETS.smirk,width:1.2,height:1.2*640/720,center:1.35,muted:true,loop:false},
   ]);
   private introAudio=new Audio(FOREST_ASSETS.introVoice);
   private introDisconnect?:()=>void;
@@ -48,6 +57,7 @@ export class CampaignDirector {
   readonly store: StoreScene;
   lab?:LabScene;
   private companionPath?: ScriptedPath;
+  private lastActivity=0;
   readonly battery = new FlashlightBattery();
   readonly train = new TrainSequence();
   readonly apartment: ApartmentScene;
@@ -82,12 +92,13 @@ export class CampaignDirector {
     this.arrivals = selection?.arrivals ?? new ArrivalLifts(systems.scene, systems.world);
     this.apartment = new ApartmentScene(this.campaign, this.battery, systems.inventory, () => { this.applyPhase(); this.save(); });
     this.ready = Promise.all([this.train.ready, this.apartment.ready, this.forest.ready, this.store.ready, systems.items.ready]).then(async () => { await this.lab?.ready; if (!this.disposed) { this.restore(); this.restored = true; } });
+    this.companion.expressions=new DruunFootage(this.companion,systems.audio);
     this.applyPhase();
     window.addEventListener('pagehide', this.pagehide);
   }
   get state() { return this.campaign.state; }
   get cinematic() { if(this.state.phase==='lab')return this.lab?.cinematic??true; return (this.state.phase === 'store' && this.store.cinematic) || this.campaign.cinematic || this.dialogue.active || this.state.forest?.companion === 'toLift' || (this.state.phase === 'forest' && this.forest.cinematic); }
-  get subtitle() { if(this.state.phase==='lab')return this.lab!.subtitle; if(this.state.phase==='store')return this.store.subtitle; return this.dialogue.active ? {speaker:this.dialogue.speaker,text:this.dialogue.text} : this.state.phase === 'forest' ? this.forest.subtitle : null; }
+  get subtitle() { const expression=this.companion.expressions?.subtitle;if(expression&&!this.systems.audio.otherVoiceBusy)return expression; if(this.state.phase==='lab')return this.lab!.subtitle; if(this.state.phase==='store')return this.store.subtitle; return this.dialogue.active ? {speaker:this.dialogue.speaker,text:this.dialogue.text} : this.state.phase === 'forest' ? this.forest.subtitle : null; }
   get objective() { if(this.state.phase==='lab')return this.lab!.objective; if(this.state.phase==='store')return this.store.objective; return this.state.phase === 'forest' ? this.forest.objective : this.state.phase === 'apartment' && !this.state.forest?.intro ? 'Поговорить с Друном · собрать снаряжение' : this.campaign.objective; }
   get forestStatus() { if(this.state.phase==='lab')return this.lab!.status; if(this.state.phase==='store')return this.store.status; return this.state.phase === 'forest' ? this.forest.status : ''; }
   get inDistrict() { return this.state.phase === 'chapter1' || this.arriving; }
@@ -114,6 +125,7 @@ export class CampaignDirector {
   private applyPhase() {
     const s = this.systems, p = this.state.phase;
     this.phase = p;
+    this.companion.expressions?.resetScene();
     if(p==='lab'&&!this.lab)this.lab=new LabScene(this.state.lab!,this.state.forest!,this.companion,{...s,rabbit:this.forest.rabbit,save:()=>this.save(),reducedMotion:this.reducedMotion});
     if (p === 'apartment' && this.state.forest?.companion === 'waiting') { this.apartment.liftCalled=true; this.apartment.elevator.setOpen(1); }
     this.arriving = p === 'elevator' && this.state.elapsed >= T.closing + T.travel - 0.25;
@@ -139,6 +151,7 @@ export class CampaignDirector {
   /** Invoked in the Start/Continue click, before awaiting pointer lock. No muted-autoplay workaround. */
   enterGesture() {
     this.started = true;
+    this.companion.expressions?.connect();
     if (!this.mediaDisconnect) this.mediaDisconnect = this.systems.audio.connectMedia(this.train.video, 1.5);
     if (!this.fearDisconnect) this.fearDisconnect = this.systems.audio.connectMedia(this.train.fearVideo, .55);
     if (this.state.phase === 'train') void this.train.play(this.state.elapsed);
@@ -146,7 +159,7 @@ export class CampaignDirector {
     this.dialogue.resume();if(this.state.phase==='lab')this.lab!.enter();else if(this.state.phase==='store')this.store.enter();else this.forest.enterGesture();
     this.save();
   }
-  pause() { this.lab?.pause();this.store.pause(); if(this.dialogue.recorded&&this.state.phase==='apartment')this.state.forest!.introTime=this.introAudio.currentTime;this.dialogue.pause();this.train.pause(); this.companion.pause(); this.forest.pause(); this.save(); }
+  pause() { this.companion.expressions?.pause();this.lab?.pause();this.store.pause(); if(this.dialogue.recorded&&this.state.phase==='apartment')this.state.forest!.introTime=this.introAudio.currentTime;this.dialogue.pause();this.train.pause(); this.companion.pause(); this.forest.pause(); this.save(); }
   private snapshot(): PlayerSave {
     const s = this.systems, b = s.bus.physics;
     return {
@@ -271,6 +284,7 @@ export class CampaignDirector {
     }
     if(this.state.phase==='forest'&&this.state.forest!.completed){this.campaign.setPhase('store');this.applyPhase();if(active)this.store.enter();this.save();}
     if(this.state.phase==='store'&&this.state.store!.completed){this.campaign.setPhase('lab');this.applyPhase();if(active)this.lab!.enter();this.save();}
+    this.prepareDruun(dt,active);
     if(this.state.phase==='lab')this.lab!.update(dt,active,s.camera);
     else if(this.state.phase==='store')this.store.update(dt,active,s.camera);
     else if (this.state.phase === 'forest') {
@@ -300,5 +314,27 @@ export class CampaignDirector {
     if (active) { this.timer += dt; if (this.timer >= 1) { this.timer = 0; this.save(); } }
   }
   reset() { this.started = false; this.campaign.reset(); window.location.reload(); }
-  dispose() { this.save(); this.disposed = true; window.removeEventListener('pagehide', this.pagehide); this.mediaDisconnect?.();this.fearDisconnect?.();this.introDisconnect?.();this.dialogue.cancel();this.introAudio.removeAttribute('src');this.introAudio.load(); this.lab?.dispose();this.train.dispose(); this.apartment.dispose(); this.store.dispose(); this.companion.dispose(); this.forest.dispose(); }
+  private prepareDruun(dt:number,active:boolean){
+    const phase=this.state.phase,f=this.state.forest!,store=this.state.store!,lab=this.state.lab!,s=this.systems;
+    let ride:DruunRide|undefined;
+    const inside=(lift:Elevator)=>lift.contains(s.controller.body.position)&&lift.contains(this.companion.root.position);
+    if(phase==='elevator'&&this.state.destination==='forest'&&this.state.elapsed>=T.closing&&this.state.elapsed<T.closing+T.travel)
+      ride={id:'apartment-forest',elapsed:this.state.elapsed-T.closing,remaining:T.closing+T.travel-this.state.elapsed,bothInside:inside(this.apartment.elevator)};
+    if(phase==='forest'&&f.departure>=1.8&&!f.completed)
+      ride={id:'forest-store',elapsed:f.departure-1.8,remaining:6-f.departure,bothInside:inside(this.forest.freight)};
+    if(phase==='store'&&store.departure>=1.5&&!store.completed)
+      ride={id:'store-lab',elapsed:store.departure-1.5,remaining:6-store.departure,bothInside:inside(this.store.exit)};
+    const enemies=phase==='lab'?this.lab!.spiders.active:phase==='store'?store.enemies:phase==='forest'?f.enemies:[];
+    const p=s.controller.body.position;
+    const nearbyEnemies=enemies.filter(e=>e.hp>0&&Math.abs((e.y??0)-p.y)<3&&Math.hypot(e.x-p.x,e.z-p.z)<14);
+    const from=this.companion.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1.3,0));
+    const nearby=from.distanceTo(s.camera.position)<=6&&s.controller.world.hasLineOfSight(s.camera.position,from);
+    const activity=s.controller.activityVersion!==this.lastActivity||s.controller.keys.size>0||s.controller.actionButtons.size>0;
+    this.lastActivity=s.controller.activityVersion;
+    const free=['apartment','forest','store','lab'].includes(phase)&&!this.cinematic&&
+      (phase!=='lab'||lab.stage==='ground')&&(phase!=='store'||store.paTime<=0&&!(store.flags.includes('gen-failed')&&!store.flags.includes('repaired')));
+    this.companion.expressions?.prepare(dt,{active,free,boarding:phase==='lab'&&lab.stage==='boarding',voiceBusy:s.audio.otherVoiceBusy,
+      nearby,activity,ride,danger:nearbyEnemies.length>0,imminent:nearbyEnemies.some(e=>Math.hypot(e.x-from.x,e.z-from.z)<3.5)},s.controller.world,s.camera);
+  }
+  dispose() { this.save(); this.disposed = true; window.removeEventListener('pagehide', this.pagehide); this.mediaDisconnect?.();this.fearDisconnect?.();this.introDisconnect?.();this.dialogue.cancel();this.introAudio.removeAttribute('src');this.introAudio.load(); this.lab?.dispose();this.train.dispose(); this.apartment.dispose(); this.store.dispose(); this.companion.expressions?.dispose();this.companion.dispose(); this.forest.dispose(); }
 }

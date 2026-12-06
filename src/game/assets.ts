@@ -32,3 +32,10 @@ import rumor1 from '../../assets/sounds/дод_байка_1.wav';
 import rumor2 from '../../assets/sounds/дод_байка_2.wav';
 import rumor3 from '../../assets/sounds/дод_байка_3.wav';
 export const FOREST_ASSETS = { introVoice,rabbitVoice,companionStrike,walk, idle, dod, rabbit, chequshka, ordinary, golden, universal, rumors: [rumor1, rumor2, rumor3] };
+
+import afk from '../../assets/animated/алё_блять сука_ты_пёс_ебанный.mp4';
+import cheer from '../../assets/animated/поехали.mp4';
+import confused from '../../assets/animated/безнадёжность_или_удивлённость.mp4';
+import look from '../../assets/animated/удивлённость_взгляд_вправо.mp4';
+import smirk from '../../assets/animated/ухмылка(убрал ватермарк).mp4';
+export const DRUUN_ASSETS={afk,cheer,confused,look,smirk};

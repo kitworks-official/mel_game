@@ -9,6 +9,10 @@ export class FPSController {
   readonly body: Body = { position: { ...SPAWN }, radius: 0.32, height: 1.78, grounded: false };
   readonly velocity = new THREE.Vector3();
   readonly keys = new Set<string>();
+  activityVersion=0;private lookActivity=0;
+  readonly actionButtons=new Set<number>();
+  noteActivity(){this.activityVersion++;}
+  setActionHeld(button:number,held:boolean){if(held)this.actionButtons.add(button);else this.actionButtons.delete(button);this.noteActivity();}
   yaw = 0.34;
   pitch = -0.025;
   sprinting = false;
@@ -33,12 +37,14 @@ export class FPSController {
     listen('keydown', event => {
       if (!this.locked || !this.inputEnabled || !(MOVE_KEYS.has(event.code)||(this.crouchEnabled&&['ControlLeft','ControlRight'].includes(event.code)))) return;
       event.preventDefault();
-      this.keys.add(event.code);
+      this.noteActivity();this.keys.add(event.code);
       if (event.code === 'Space' && !event.repeat) this.jumpQueued = true;
     });
     listen('keyup', event => { this.keys.delete(event.code); });
     listen('mousemove', event => {
       if (!this.locked || !this.lookEnabled) return;
+      this.lookActivity+=Math.hypot(event.movementX,event.movementY);
+      if(this.lookActivity>=3){this.noteActivity();this.lookActivity=0;}
       this.yaw -= event.movementX * 0.0018;
       this.pitch = THREE.MathUtils.clamp(this.pitch - event.movementY * 0.0018, -1.42, 1.42);
     });
@@ -54,7 +60,7 @@ export class FPSController {
   }
 
   private clearInput() {
-    this.keys.clear();
+    this.keys.clear();this.actionButtons.clear();
     this.jumpQueued = false;
     this.velocity.set(0, 0, 0);
     this.sprinting = false;

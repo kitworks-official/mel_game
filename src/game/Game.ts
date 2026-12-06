@@ -29,7 +29,7 @@ export interface GameStatus {
   questLog:import('./forest/ForestQuestLog').QuestEntry[];trackedQuest:string|null;questNotice:{title:string;text:string}|null;objectiveMarker:import('./forest/ForestNavigation').ObjectiveMarker|null;mapOpen:boolean;
   forestMap:import('./forest/ForestMap').ForestMapStatus|null;
   supplyMultiplier:number; journalOpen:boolean; forestJournal:string[]; reward: import('./forest/ForestRewards').RewardNotice|null;
-  subtitle: { speaker: string; text: string } | null; forestStatus: string; achievement: import('./forest/Achievements').AchievementNotice | null; restProgress: number | null; forestInventory: { ordinary: number; golden: number; universal: number } | null;
+  subtitle: { speaker: string; text: string; compact?:boolean } | null; forestStatus: string; achievement: import('./forest/Achievements').AchievementNotice | null; restProgress: number | null; forestInventory: { ordinary: number; golden: number; universal: number } | null;
   equipment: { owned: boolean; charge: number; spares: number };
   distance: number; sprinting: boolean;
   secondChance:{regen:number;stamina:number};
@@ -192,6 +192,7 @@ export class Game {
   private onAttack = (event: MouseEvent) => {
     if(this.switchingFloor)return;
     if(document.pointerLockElement!==this.canvas)return;
+    this.controller.setActionHeld(event.button,true);
     if(this.campaign.state.phase==='lab'){this.campaign.lab!.press(event.button,true);return;}
     if(event.button!==0)return;
     if(this.campaign.state.phase==='store'){this.campaign.store.pressAttack(true,this.camera);return;}
@@ -199,7 +200,7 @@ export class Game {
     this.campaign.forest.combat.attack(this.camera);
   };
 
-  private onAttackEnd = (event:MouseEvent) => {if(!this.campaign||this.switchingFloor)return;if(this.campaign.state.phase==='lab')this.campaign.lab!.press(event.button,false);if(event.button===0&&this.campaign.state.phase==='store')this.campaign.store.pressAttack(false,this.camera);};
+  private onAttackEnd = (event:MouseEvent) => {this.controller.setActionHeld(event.button,false);if(!this.campaign||this.switchingFloor)return;if(this.campaign.state.phase==='lab')this.campaign.lab!.press(event.button,false);if(event.button===0&&this.campaign.state.phase==='store')this.campaign.store.pressAttack(false,this.camera);};
 
   trackQuest(id:string|null){if(this.campaign.state.phase==='lab')this.campaign.lab!.trackQuest(id);else if(this.campaign.state.phase==='store')this.campaign.store.trackQuest(id);else this.campaign.forest.trackQuest(id);this.publishStatus();}
   openMap(){if(!['forest','store','lab'].includes(this.campaign.state.phase))return;this.mapOpen=true;this.journalOpen=false;document.exitPointerLock();this.publishStatus();}
@@ -210,6 +211,7 @@ export class Game {
   private onWeaponWheel=(event:WheelEvent)=>{
     if(this.switchingFloor||!this.campaign||this.mapOpen||this.journalOpen||document.hidden||document.pointerLockElement!==this.canvas||this.campaign.cinematic||event.ctrlKey||event.metaKey||event.deltaY===0)return;
     const phase=this.campaign.state.phase;
+    this.controller.noteActivity();
     if(phase!=='lab'&&phase!=='store')return;
     event.preventDefault();
     const now=performance.now();if(now-this.lastWeaponWheel<110)return;this.lastWeaponWheel=now;
@@ -229,6 +231,7 @@ export class Game {
     if(this.campaign.state.phase==='store'&&event.code==='KeyE')this.controller.keys.add('KeyE');
     if(this.campaign.state.phase==='store'&&this.campaign.store.creatures.grab&&event.code==='KeyE'){this.campaign.store.creatures.tap();return;}
     if (this.campaign.cinematic && event.code !== 'KeyM') return;
+    this.controller.noteActivity();
     if(this.campaign.state.phase==='lab'){const lab=this.campaign.lab!;if(['Digit3','Digit9','Digit0'].includes(event.code)){lab.equip(event.code==='Digit3'?'crowbar':event.code==='Digit9'?'saw':'plasma');return;}if(event.code==='KeyR'){lab.plasma.selectNext();this.campaign.save();return;}if(event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)document.exitPointerLock();this.publishStatus();return;}}
     if(this.campaign.state.phase==='store'&&['Digit3','Digit9'].includes(event.code)){this.campaign.store.equip(event.code==='Digit3'?'crowbar':'saw');this.publishStatus();return;}
     if(['forest','store','lab'].includes(this.campaign.state.phase)&&event.code==='KeyG'){this.openMap();return;}

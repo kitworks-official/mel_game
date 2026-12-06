@@ -867,6 +867,7 @@ export class LabScene {
           names[j] + " · шлюз " + (i + 1),
           () => {
             const ok = turnValve(s, i, j);
+            this.companion.expressions?.wrongValve(ok);
             v.children[1].rotation.z += Math.PI / 2;
             for (let k = 2; k < 6; k++) v.children[k].rotation.z += Math.PI / 2;
             this.sound(ok ? "valve" : "alarm");
@@ -994,6 +995,7 @@ export class LabScene {
       "Отключить резонатор B",
       () => {
         set("b-ready");
+        this.companion.expressions?.request('look','lab-resonator',{x:20,y:1.8,z:-105.6});
         this.sound("charge");
         this.message("Поле затухает. Подойдите к ядру с дальней стороны.");
         return true;
@@ -1869,6 +1871,7 @@ export class LabScene {
         p.z < -140 &&
         boss.mode === "sleep"
       ) {
+        this.companion.expressions?.request('fear','guardian-awake',{x:boss.x,y:1.3,z:boss.z});
         boss.mode = "chase";
         boss.time = 2;
         this.sound("roar", boss.x, boss.z);
@@ -2034,6 +2037,7 @@ export class LabScene {
       }
       o.save();
     }
+    if(s.stage==='boarding')this.companion.expressions?.prepareBoarding(dt,active,this.world,camera);
     this.updateFollowers(active ? dt : 0, camera, play);
     this.updateFlight(active ? dt : 0, active, camera);
     this.sync(active ? dt : 0);
@@ -2237,6 +2241,10 @@ export class LabScene {
           1.8,
         );
       const done = this.druunBoarding.update(c.root.position, 3.8, dt);
+      if(done&&s.stageTime>=4&&!hasLab(s,'druun-ship-cheer')){
+        c.expressions?.request('cheer','ship-boarding');
+        if(c.expressions?.hasCompleted('ship-boarding')){labFlag(s,'druun-ship-cheer');this.o.save();}
+      }
       c.update(camera, done ? 0 : 1, dt > 0);
       this.ship.add(this.courier);
       this.courier.position.set(1.3, 0.24, 1.5);
@@ -2288,6 +2296,7 @@ export class LabScene {
       camera.rotation.set(0, 0, 0);
       if (
         s.stageTime >= 4 &&
+        (!this.companion.expressions||hasLab(s,'druun-ship-cheer'))&&
         this.companion.root.position.distanceTo(
           new THREE.Vector3(-1.3, 0.24, -177.5),
         ) < 0.4

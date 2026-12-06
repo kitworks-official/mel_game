@@ -56,8 +56,13 @@ export class AudioManager {
   get values(): AudioSettings { return { ...this.settings }; }
   get doorBusy() { return !!this.doorSource; }
   private narrativeBusy = false;
+  private companionSpeaking=false;
+  private mediaGains=new Map<HTMLMediaElement,GainNode>();
+  setCompanionSpeaking(value:boolean){if(value!==this.companionSpeaking){this.companionSpeaking=value;this.applyVolumes();}}
+  get otherVoiceBusy(){return !!this.voiceSource||this.voicePending||this.narrativeBusy;}
+  setMediaGain(element:HTMLMediaElement,value:number){const gain=this.mediaGains.get(element);if(gain)gain.gain.value=Math.max(0,Math.min(1,value));}
   setNarrating(active: boolean) { this.narrativeBusy = active; this.applyVolumes(); }
-  get voiceBusy() { return !!this.voiceSource || this.voicePending || this.narrativeBusy; }
+  get voiceBusy() { return this.otherVoiceBusy||this.companionSpeaking; }
 
   async unlock() {
     if (this.disposed) return;
@@ -139,8 +144,8 @@ export class AudioManager {
   connectMedia(element: HTMLMediaElement, volume = 1) {
     if (!this.context || !this.effectsGain) throw new Error('Unlock audio before attaching video');
     const source = this.context.createMediaElementSource(element), gain = this.context.createGain();
-    gain.gain.value = volume; source.connect(gain); gain.connect(this.effectsGain); this.mediaSources.push(source);
-    return () => { source.disconnect(); gain.disconnect(); this.mediaSources = this.mediaSources.filter(s => s !== source); };
+    gain.gain.value = volume; this.mediaGains.set(element,gain);source.connect(gain); gain.connect(this.effectsGain); this.mediaSources.push(source);
+    return () => { this.mediaGains.delete(element);source.disconnect(); gain.disconnect(); this.mediaSources = this.mediaSources.filter(s => s !== source); };
   }
 
   private ensureMusic() {
