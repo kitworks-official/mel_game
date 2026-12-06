@@ -1,0 +1,16 @@
+{
+  "samples": 2571,
+  "pathSteps": 137,
+  "reachableFloorCells": 40265,
+  "stockCounts": {
+    "tin": 141,
+    "jar": 132,
+    "carton": 813,
+    "packet": 181,
+    "milk": 92,
+    "bottle": 84,
+    "crate": 103,
+    "batteries": 18,
+    "tray": 24
+  }
+}

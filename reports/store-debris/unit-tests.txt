@@ -1,0 +1,1250 @@
+
+> murino-courtyard@0.1.0 test
+> tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: radial fog uses real view distance, composes existing hooks, and is configured only once
+ok 1 - radial fog uses real view distance, composes existing hooks, and is configured only once
+  ---
+  duration_ms: 1.507095
+  type: 'test'
+  ...
+# Subtest: unfogged sky is left untouched so its output color can exactly match distant fog
+ok 2 - unfogged sky is left untouched so its output color can exactly match distant fog
+  ---
+  duration_ms: 0.24671
+  type: 'test'
+  ...
+# Subtest: seamless loop overlaps edges without silent padding or a discontinuity at the wrap
+ok 3 - seamless loop overlaps edges without silent padding or a discontinuity at the wrap
+  ---
+  duration_ms: 1.510186
+  type: 'test'
+  ...
+# Subtest: audio is gesture-lazy and repeated/concurrent unlock never duplicates the music loop
+ok 4 - audio is gesture-lazy and repeated/concurrent unlock never duplicates the music loop
+  ---
+  duration_ms: 20.738939
+  type: 'test'
+  ...
+# Subtest: one-shot voice cannot overlap; music ducks then returns without restarting
+ok 5 - one-shot voice cannot overlap; music ducks then returns without restarting
+  ---
+  duration_ms: 0.954859
+  type: 'test'
+  ...
+# Subtest: music/effects volumes and mute are independent, bounded, and snapshot-safe
+ok 6 - music/effects volumes and mute are independent, bounded, and snapshot-safe
+  ---
+  duration_ms: 0.948608
+  type: 'test'
+  ...
+# Subtest: missing phrase keeps original music available without a substitute
+ok 7 - missing phrase keeps original music available without a substitute
+  ---
+  duration_ms: 0.781863
+  type: 'test'
+  ...
+# Subtest: cleanup stops/disconnects all sources and closes the context once
+ok 8 - cleanup stops/disconnects all sources and closes the context once
+  ---
+  duration_ms: 2.987091
+  type: 'test'
+  ...
+# Subtest: asynchronous loads cannot resurrect audio after disposal/remount
+ok 9 - asynchronous loads cannot resurrect audio after disposal/remount
+  ---
+  duration_ms: 0.731
+  type: 'test'
+  ...
+# Subtest: a successful consumption during decoding queues just one voice, never duplicate copies
+ok 10 - a successful consumption during decoding queues just one voice, never duplicate copies
+  ---
+  duration_ms: 0.766713
+  type: 'test'
+  ...
+# Subtest: autoplay denial is reported and a later user-gesture retry recovers without reloading audio
+ok 11 - autoplay denial is reported and a later user-gesture retry recovers without reloading audio
+  ---
+  duration_ms: 7.949143
+  type: 'test'
+  ...
+# Subtest: original start and motor assets have distinct states: one start, one loop, and stop on ignition off
+ok 12 - original start and motor assets have distinct states: one start, one loop, and stop on ignition off
+  ---
+  duration_ms: 3.893592
+  type: 'test'
+  ...
+# Subtest: door one-shots refuse overlapping copies and do not duck or restart the music
+ok 13 - door one-shots refuse overlapping copies and do not duck or restart the music
+  ---
+  duration_ms: 2.4371
+  type: 'test'
+  ...
+# Subtest: engine volume is separate from SFX/music and voice playback retains smooth ducking
+ok 14 - engine volume is separate from SFX/music and voice playback retains smooth ducking
+  ---
+  duration_ms: 3.02264
+  type: 'test'
+  ...
+# Subtest: campaign can suppress OST until chapter arrival without disabling door/voice effects or duplicating the loop
+ok 15 - campaign can suppress OST until chapter arrival without disabling door/voice effects or duplicating the loop
+  ---
+  duration_ms: 0.640868
+  type: 'test'
+  ...
+# Subtest: combat one-shots use effects bus, refuse overlap and do not restart music
+ok 16 - combat one-shots use effects bus, refuse overlap and do not restart music
+  ---
+  duration_ms: 0.809791
+  type: 'test'
+  ...
+# Subtest: entering starts the engine once; accelerating does not retrigger ignition; exit stops it
+ok 17 - entering starts the engine once; accelerating does not retrigger ignition; exit stops it
+  ---
+  duration_ms: 2.133621
+  type: 'test'
+  ...
+# Subtest: acceleration, braking, reverse, speed limits and handbrake remain bounded and ground-stable
+ok 18 - acceleration, braking, reverse, speed limits and handbrake remain bounded and ground-stable
+  ---
+  duration_ms: 3.434848
+  type: 'test'
+  ...
+# Subtest: steering turns the vehicle in forward and reverse, but not while stationary
+ok 19 - steering turns the vehicle in forward and reverse, but not while stationary
+  ---
+  duration_ms: 1.749642
+  type: 'test'
+  ...
+# Subtest: OBB collision stops at a thin fence with no tunneling or launch; reverse can free the bus
+ok 20 - OBB collision stops at a thin fence with no tunneling or launch; reverse can free the bus
+  ---
+  duration_ms: 4.500814
+  type: 'test'
+  ...
+# Subtest: a rotated bus uses its whole body, not a point or tiny sphere, for collision
+ok 21 - a rotated bus uses its whole body, not a point or tiny sphere, for collision
+  ---
+  duration_ms: 0.175418
+  type: 'test'
+  ...
+# Subtest: bus fits the physical southern through-arch but not its solid piers
+ok 22 - bus fits the physical southern through-arch but not its solid piers
+  ---
+  duration_ms: 4.052683
+  type: 'test'
+  ...
+# Subtest: ignition cannot be spammed while starting or switched off at speed
+ok 23 - ignition cannot be spammed while starting or switched off at speed
+  ---
+  duration_ms: 1.978065
+  type: 'test'
+  ...
+# Subtest: safe exits stay outside the bus, reject occupied space, and refuse moving exits
+ok 24 - safe exits stay outside the bus, reject occupied space, and refuse moving exits
+  ---
+  duration_ms: 0.744136
+  type: 'test'
+  ...
+# Subtest: campaign progresses only through the requested train, awakening, apartment, elevator and chapter opening
+ok 25 - campaign progresses only through the requested train, awakening, apartment, elevator and chapter opening
+  ---
+  duration_ms: 1.780388
+  type: 'test'
+  ...
+# Subtest: campaign checkpoints, trip choice and completed cinematics survive reload and new game clears flags
+ok 26 - campaign checkpoints, trip choice and completed cinematics survive reload and new game clears flags
+  ---
+  duration_ms: 1.52364
+  type: 'test'
+  ...
+# Subtest: save parsing rejects corrupt/version-mismatched/missing-destination data and storage failures are nonfatal
+ok 27 - save parsing rejects corrupt/version-mismatched/missing-destination data and storage failures are nonfatal
+  ---
+  duration_ms: 0.664349
+  type: 'test'
+  ...
+# Subtest: all six random destinations are real playable floors and have clear corridor positions
+ok 28 - all six random destinations are real playable floors and have clear corridor positions
+  ---
+  duration_ms: 3.22602
+  type: 'test'
+  ...
+# Subtest: flashlight has one charged installed cell, drains only while on, shuts off and replaces only depleted cells
+ok 29 - flashlight has one charged installed cell, drains only while on, shuts off and replaces only depleted cells
+  ---
+  duration_ms: 0.251749
+  type: 'test'
+  ...
+# Subtest: battery, separate can inventory and HP/stamina/exhaustion restore without refills or duplicate supplies
+ok 30 - battery, separate can inventory and HP/stamina/exhaustion restore without refills or duplicate supplies
+  ---
+  duration_ms: 1.098124
+  type: 'test'
+  ...
+# Subtest: reusable interaction triggers require aim, distance, visibility and enabled objective condition
+ok 31 - reusable interaction triggers require aim, distance, visibility and enabled objective condition
+  ---
+  duration_ms: 1.351965
+  type: 'test'
+  ...
+# Subtest: apartment is furnished, contains embedded train wreckage, and has no furniture in the awakening spawn
+ok 32 - apartment is furnished, contains embedded train wreckage, and has no furniture in the awakening spawn
+  ---
+  duration_ms: 1.2047
+  type: 'test'
+  ...
+# Subtest: walking can connect living room, hall, kitchen, apartment exit and lift while stairs are physically blocked
+ok 33 - walking can connect living room, hall, kitchen, apartment exit and lift while stairs are physically blocked
+  ---
+  duration_ms: 22.426261
+  type: 'test'
+  ...
+# Subtest: full player snapshot parses across reload, including real destination coordinates and bus/audio/equipment
+ok 34 - full player snapshot parses across reload, including real destination coordinates and bus/audio/equipment
+  ---
+  duration_ms: 1.209513
+  type: 'test'
+  ...
+# Subtest: ground prevents falling below y=0
+ok 35 - ground prevents falling below y=0
+  ---
+  duration_ms: 1.187267
+  type: 'test'
+  ...
+# Subtest: large horizontal displacement cannot tunnel through a thin fence
+ok 36 - large horizontal displacement cannot tunnel through a thin fence
+  ---
+  duration_ms: 0.640948
+  type: 'test'
+  ...
+# Subtest: slides along a building instead of sticking to it
+ok 37 - slides along a building instead of sticking to it
+  ---
+  duration_ms: 0.324892
+  type: 'test'
+  ...
+# Subtest: curbs can be stepped onto and support the player
+ok 38 - curbs can be stepped onto and support the player
+  ---
+  duration_ms: 0.210772
+  type: 'test'
+  ...
+# Subtest: benches cannot be automatically stepped over
+ok 39 - benches cannot be automatically stepped over
+  ---
+  duration_ms: 0.190878
+  type: 'test'
+  ...
+# Subtest: jump clears a low fence and gravity lands on a prop
+ok 40 - jump clears a low fence and gravity lands on a prop
+  ---
+  duration_ms: 0.20275
+  type: 'test'
+  ...
+# Subtest: ceiling collision prevents jumping through an entrance canopy
+ok 41 - ceiling collision prevents jumping through an entrance canopy
+  ---
+  duration_ms: 0.203013
+  type: 'test'
+  ...
+# Subtest: curb stepping cannot push the head into a low ceiling
+ok 42 - curb stepping cannot push the head into a low ceiling
+  ---
+  duration_ms: 0.197917
+  type: 'test'
+  ...
+# Subtest: walking off a raised surface starts falling
+ok 43 - walking off a raised surface starts falling
+  ---
+  duration_ms: 0.418587
+  type: 'test'
+  ...
+# Subtest: full jump arc returns to stable ground
+ok 44 - full jump arc returns to stable ground
+  ---
+  duration_ms: 0.656529
+  type: 'test'
+  ...
+# Subtest: Druun follows only after 6m, stops at 3m and ignores small movement around either old threshold
+ok 45 - Druun follows only after 6m, stops at 3m and ignores small movement around either old threshold
+  ---
+  duration_ms: 0.871748
+  type: 'test'
+  ...
+# Subtest: walking footage debounces tiny stops and starts rather than alternating every frame
+ok 46 - walking footage debounces tiny stops and starts rather than alternating every frame
+  ---
+  duration_ms: 0.260514
+  type: 'test'
+  ...
+# Subtest: ally contact follows actual footage time, hits once and has a long cooldown
+ok 47 - ally contact follows actual footage time, hits once and has a long cooldown
+  ---
+  duration_ms: 0.528432
+  type: 'test'
+  ...
+# Subtest: no ally attacks through walls, across floors, far from the player, without footage or while inactive
+ok 48 - no ally attacks through walls, across floors, far from the player, without footage or while inactive
+  ---
+  duration_ms: 0.321799
+  type: 'test'
+  ...
+# Subtest: contact rechecks walls/range and cancels during dialogue without dealing damage
+ok 49 - contact rechecks walls/range and cancels during dialogue without dealing damage
+  ---
+  duration_ms: 0.215131
+  type: 'test'
+  ...
+# Subtest: WASD moves relative to yaw; diagonal input is normalized
+ok 50 - WASD moves relative to yaw; diagonal input is normalized
+  ---
+  duration_ms: 3.878153
+  type: 'test'
+  ...
+# Subtest: shift increases speed and releasing input decelerates smoothly
+ok 51 - shift increases speed and releasing input decelerates smoothly
+  ---
+  duration_ms: 1.968124
+  type: 'test'
+  ...
+# Subtest: space jumps once, cannot jump in midair, and calls landing feedback
+ok 52 - space jumps once, cannot jump in midair, and calls landing feedback
+  ---
+  duration_ms: 0.964709
+  type: 'test'
+  ...
+# Subtest: pointer unlock pauses the body and clears held keys
+ok 53 - pointer unlock pauses the body and clears held keys
+  ---
+  duration_ms: 1.197204
+  type: 'test'
+  ...
+# Subtest: mouse look stays upright with clamped pitch
+ok 54 - mouse look stays upright with clamped pitch
+  ---
+  duration_ms: 0.476747
+  type: 'test'
+  ...
+# Subtest: reduced-motion preference disables bob, landing displacement and sprint FOV
+ok 55 - reduced-motion preference disables bob, landing displacement and sprint FOV
+  ---
+  duration_ms: 0.916963
+  type: 'test'
+  ...
+# Subtest: exhaustion limits the existing controller to walking, without replacing its inertia
+ok 56 - exhaustion limits the existing controller to walking, without replacing its inertia
+  ---
+  duration_ms: 4.136147
+  type: 'test'
+  ...
+# Subtest: seated vehicle mode preserves mouse input but suspends walking/jumping/sprint drain
+ok 57 - seated vehicle mode preserves mouse input but suspends walking/jumping/sprint drain
+  ---
+  duration_ms: 0.512281
+  type: 'test'
+  ...
+# Subtest: cinematic control lock blocks mouse look, movement, jump and sprint, then reliably unlocks
+ok 58 - cinematic control lock blocks mouse look, movement, jump and sprint, then reliably unlocks
+  ---
+  duration_ms: 0.999152
+  type: 'test'
+  ...
+# Subtest: building 1: walk continuously from outdoors to all three floors and back
+ok 59 - building 1: walk continuously from outdoors to all three floors and back
+  ---
+  duration_ms: 137.071774
+  type: 'test'
+  ...
+# Subtest: building 2: walk continuously from outdoors to all three floors and back
+ok 60 - building 2: walk continuously from outdoors to all three floors and back
+  ---
+  duration_ms: 78.881317
+  type: 'test'
+  ...
+# Subtest: two distinct finite giant slabs have exactly three modeled floors, different stair sides and room partitions
+ok 61 - two distinct finite giant slabs have exactly three modeled floors, different stair sides and room partitions
+  ---
+  duration_ms: 0.571188
+  type: 'test'
+  ...
+# Subtest: district is substantially larger and key connecting road centerlines are continuous
+ok 62 - district is substantially larger and key connecting road centerlines are continuous
+  ---
+  duration_ms: 0.708298
+  type: 'test'
+  ...
+# Subtest: doors block walking until opened, refuse locked interaction, and cannot open twice
+ok 63 - doors block walking until opened, refuse locked interaction, and cannot open twice
+  ---
+  duration_ms: 3.671469
+  type: 'test'
+  ...
+# Subtest: building exterior walls and upstairs windows block escaping through the shell
+ok 64 - building exterior walls and upstairs windows block escaping through the shell
+  ---
+  duration_ms: 0.35972
+  type: 'test'
+  ...
+# Subtest: floor picker exposes exactly the three playable chapters and rejects arbitrary phases
+ok 65 - floor picker exposes exactly the three playable chapters and rejects arbitrary phases
+  ---
+  duration_ms: 1.48413
+  type: 'test'
+  ...
+# Subtest: selected prologue is an independent reloadable start checkpoint with audio preferences
+ok 66 - selected prologue is an independent reloadable start checkpoint with audio preferences
+  ---
+  duration_ms: 1.416666
+  type: 'test'
+  ...
+# Subtest: selected forest is an independent reloadable start checkpoint with audio preferences
+ok 67 - selected forest is an independent reloadable start checkpoint with audio preferences
+  ---
+  duration_ms: 0.52841
+  type: 'test'
+  ...
+# Subtest: selected store is an independent reloadable start checkpoint with audio preferences
+ok 68 - selected store is an independent reloadable start checkpoint with audio preferences
+  ---
+  duration_ms: 0.487542
+  type: 'test'
+  ...
+# Subtest: explicit selection wins over an old completed save and persists through the normal save path
+ok 69 - explicit selection wins over an old completed save and persists through the normal save path
+  ---
+  duration_ms: 0.479118
+  type: 'test'
+  ...
+# Subtest: chroma is depth-tested cutout, not whole-plane transparent sorting; bounds and UVs remain valid
+ok 70 - chroma is depth-tested cutout, not whole-plane transparent sorting; bounds and UVs remain valid
+  ---
+  duration_ms: 2.365124
+  type: 'test'
+  ...
+# Subtest: cylindrical facing is stable through 360 degrees, pitch, distance and parent rotation
+ok 71 - cylindrical facing is stable through 360 degrees, pitch, distance and parent rotation
+  ---
+  duration_ms: 10.238131
+  type: 'test'
+  ...
+# Subtest: train fear starts exactly with the Fog, not before, and survives checkpoint time selection
+ok 72 - train fear starts exactly with the Fog, not before, and survives checkpoint time selection
+  ---
+  duration_ms: 7.729728
+  type: 'test'
+  ...
+# Subtest: reward flags are unique and atomically complete upgrade; no duplication after reload
+ok 73 - reward flags are unique and atomically complete upgrade; no duplication after reload
+  ---
+  duration_ms: 1.870138
+  type: 'test'
+  ...
+# Subtest: old completed optional tasks reconcile missing rewards once, with no reset of quest state
+ok 74 - old completed optional tasks reconcile missing rewards once, with no reset of quest state
+  ---
+  duration_ms: 0.348048
+  type: 'test'
+  ...
+# Subtest: recipe uses existing mushroom counters, rare resin substitute, cap two, no infinite free craft
+ok 75 - recipe uses existing mushroom counters, rare resin substitute, cap two, no infinite free craft
+  ---
+  duration_ms: 0.282469
+  type: 'test'
+  ...
+# Subtest: infusion combines HP and stamina immediately, never consumes at full stats, persists spent state
+ok 76 - infusion combines HP and stamina immediately, never consumes at full stats, persists spent state
+  ---
+  duration_ms: 0.546149
+  type: 'test'
+  ...
+# Subtest: pouch upgrades both existing supplies without creating new slots or modifying stack save
+ok 77 - pouch upgrades both existing supplies without creating new slots or modifying stack save
+  ---
+  duration_ms: 0.784028
+  type: 'test'
+  ...
+# Subtest: battery reward gives exactly 20 percent less drain and remains non-damaging
+ok 78 - battery reward gives exactly 20 percent less drain and remains non-damaging
+  ---
+  duration_ms: 0.198493
+  type: 'test'
+  ...
+# Subtest: stamina spend is finite, exhaustion needs recovery, safety multiplier accelerates recovery
+ok 79 - stamina spend is finite, exhaustion needs recovery, safety multiplier accelerates recovery
+  ---
+  duration_ms: 0.35339
+  type: 'test'
+  ...
+# Subtest: new progress is bounded, hostile corrupt values discarded, old saves have safe defaults
+ok 80 - new progress is bounded, hostile corrupt values discarded, old saves have safe defaults
+  ---
+  duration_ms: 0.297895
+  type: 'test'
+  ...
+# Subtest: optional progress never gates both parts or the base final objective; panel service is explicit
+ok 81 - optional progress never gates both parts or the base final objective; panel service is explicit
+  ---
+  duration_ms: 0.550585
+  type: 'test'
+  ...
+# Subtest: journal separates permanent improvements, supplies and clues and survives restore
+ok 82 - journal separates permanent improvements, supplies and clues and survives restore
+  ---
+  duration_ms: 0.852118
+  type: 'test'
+  ...
+# Subtest: four profiles have distinct preferences, tutorial limited to charged and throw
+ok 83 - four profiles have distinct preferences, tutorial limited to charged and throw
+  ---
+  duration_ms: 0.285021
+  type: 'test'
+  ...
+# Subtest: profile weighted selection varies and thrower strongly prefers environmental objects
+ok 84 - profile weighted selection varies and thrower strongly prefers environmental objects
+  ---
+  duration_ms: 0.842774
+  type: 'test'
+  ...
+# Subtest: director never allows simultaneous attack sequences, safe gap and reset after death/load
+ok 85 - director never allows simultaneous attack sequences, safe gap and reset after death/load
+  ---
+  duration_ms: 0.15352
+  type: 'test'
+  ...
+# Subtest: abandoning optional arena for main lift never turns retired enemies into a reward
+ok 86 - abandoning optional arena for main lift never turns retired enemies into a reward
+  ---
+  duration_ms: 0.195412
+  type: 'test'
+  ...
+# Subtest: projectile volume stops before its centre would pass through cover
+ok 87 - projectile volume stops before its centre would pass through cover
+  ---
+  duration_ms: 1.523704
+  type: 'test'
+  ...
+# Subtest: a malformed legacy save cannot restore hostile Fogs or an equipped weapon before the crowbar
+ok 88 - a malformed legacy save cannot restore hostile Fogs or an equipped weapon before the crowbar
+  ---
+  duration_ms: 0.253462
+  type: 'test'
+  ...
+# Subtest: real chasm has no invisible floor at 15Hz, other worlds retain ground; physical bridge alone supports a crossing
+ok 89 - real chasm has no invisible floor at 15Hz, other worlds retain ground; physical bridge alone supports a crossing
+  ---
+  duration_ms: 1.852667
+  type: 'test'
+  ...
+# Subtest: real chasm has no invisible floor at 30Hz, other worlds retain ground; physical bridge alone supports a crossing
+ok 90 - real chasm has no invisible floor at 30Hz, other worlds retain ground; physical bridge alone supports a crossing
+  ---
+  duration_ms: 0.455506
+  type: 'test'
+  ...
+# Subtest: real chasm has no invisible floor at 60Hz, other worlds retain ground; physical bridge alone supports a crossing
+ok 91 - real chasm has no invisible floor at 60Hz, other worlds retain ground; physical bridge alone supports a crossing
+  ---
+  duration_ms: 0.500315
+  type: 'test'
+  ...
+# Subtest: real chasm has no invisible floor at 144Hz, other worlds retain ground; physical bridge alone supports a crossing
+ok 92 - real chasm has no invisible floor at 144Hz, other worlds retain ground; physical bridge alone supports a crossing
+  ---
+  duration_ms: 0.710102
+  type: 'test'
+  ...
+# Subtest: terrain and paths have no triangles over the entire chasm and all triangles have valid upward normals
+ok 93 - terrain and paths have no triangles over the entire chasm and all triangles have valid upward normals
+  ---
+  duration_ms: 2.97805
+  type: 'test'
+  ...
+# Subtest: selected quest only, untrack persists, target updates to prerequisites, completed quest has no target
+ok 94 - selected quest only, untrack persists, target updates to prerequisites, completed quest has no target
+  ---
+  duration_ms: 1.480114
+  type: 'test'
+  ...
+# Subtest: damaged boards persist every stage and open exactly once, never reset after restore
+ok 95 - damaged boards persist every stage and open exactly once, never reset after restore
+  ---
+  duration_ms: 0.662213
+  type: 'test'
+  ...
+# Subtest: walking navigation respects walls and a closed chasm; bridge opens the only path; diagonal wall corners not cut
+ok 96 - walking navigation respects walls and a closed chasm; bridge opens the only path; diagonal wall corners not cut
+  ---
+  duration_ms: 44.691668
+  type: 'test'
+  ...
+# Subtest: route begins on the accessible side when standing against a bridge rail; thin half-grid walls never disappear
+ok 97 - route begins on the accessible side when standing against a bridge rail; thin half-grid walls never disappear
+  ---
+  duration_ms: 2.027295
+  type: 'test'
+  ...
+# Subtest: heated bath tracks the stove for rest, not Dod; lift reunion approaches the bench without targeting its solid seat
+ok 98 - heated bath tracks the stove for rest, not Dod; lift reunion approaches the bench without targeting its solid seat
+  ---
+  duration_ms: 0.630622
+  type: 'test'
+  ...
+# Subtest: tame chain is separate from cache: first food + Dod + root, idempotent with permanent hungry follow state
+ok 99 - tame chain is separate from cache: first food + Dod + root, idempotent with permanent hungry follow state
+  ---
+  duration_ms: 1.294116
+  type: 'test'
+  ...
+# Subtest: pet consumes exactly one existing food/mushroom with slow satiety, never grants the player a mushroom effect
+ok 100 - pet consumes exactly one existing food/mushroom with slow satiety, never grants the player a mushroom effect
+  ---
+  duration_ms: 0.233346
+  type: 'test'
+  ...
+# Subtest: map is empty before Dod even with exploration history; first conversation gives full field plan without secret GPS
+ok 101 - map is empty before Dod even with exploration history; first conversation gives full field plan without secret GPS
+  ---
+  duration_ms: 1.17134
+  type: 'test'
+  ...
+# Subtest: mandatory main preparation requires infrastructure, cable and real victories; optional pet/cache not a gate
+ok 102 - mandatory main preparation requires infrastructure, cable and real victories; optional pet/cache not a gate
+  ---
+  duration_ms: 0.272945
+  type: 'test'
+  ...
+# Subtest: new checkpoints persist mechanisms/pet/root/discovery; legacy migration preserves components and never restarts waves
+ok 103 - new checkpoints persist mechanisms/pet/root/discovery; legacy migration preserves components and never restarts waves
+  ---
+  duration_ms: 0.63515
+  type: 'test'
+  ...
+# Subtest: quest and minimap direct cable prep to the same area
+ok 104 - quest and minimap direct cable prep to the same area
+  ---
+  duration_ms: 0.405713
+  type: 'test'
+  ...
+# Subtest: central Fog health needs 5–7 normal crowbar hits, no upgraded two-hit kill
+ok 105 - central Fog health needs 5–7 normal crowbar hits, no upgraded two-hit kill
+  ---
+  duration_ms: 0.20191
+  type: 'test'
+  ...
+# Subtest: body sweep hits legs/chest/head, moving crossings and large projectile sweeps, not only the eye point; no behind-player hit
+ok 106 - body sweep hits legs/chest/head, moving crossings and large projectile sweeps, not only the eye point; no behind-player hit
+  ---
+  duration_ms: 0.416887
+  type: 'test'
+  ...
+# Subtest: no coordinates for exploration goals, including partially collected wood, water, root, cache, branches and order
+ok 107 - no coordinates for exploration goals, including partially collected wood, water, root, cache, branches and order
+  ---
+  duration_ms: 1.94721
+  type: 'test'
+  ...
+# Subtest: map is initially blank at any position, unlocks once and migrates old Dod progress
+ok 108 - map is initially blank at any position, unlocks once and migrates old Dod progress
+  ---
+  duration_ms: 1.658318
+  type: 'test'
+  ...
+# Subtest: destination marker projects icon/name/distance only, updates distance, handles wall and behind-camera goals without geometry
+ok 109 - destination marker projects icon/name/distance only, updates distance, handles wall and behind-camera goals without geometry
+  ---
+  duration_ms: 1.87272
+  type: 'test'
+  ...
+# Subtest: wild rabbit restores to bathhouse habitat; taming and all quest progress survive restore
+ok 110 - wild rabbit restores to bathhouse habitat; taming and all quest progress survive restore
+  ---
+  duration_ms: 0.346023
+  type: 'test'
+  ...
+# Subtest: habitat and return helpers avoid walls, edges, voids and unreachable opposite bank
+ok 111 - habitat and return helpers avoid walls, edges, voids and unreachable opposite bank
+  ---
+  duration_ms: 0.805671
+  type: 'test'
+  ...
+# Subtest: all four achievements have unique identities, titles, descriptions and icons
+ok 112 - all four achievements have unique identities, titles, descriptions and icons
+  ---
+  duration_ms: 1.061025
+  type: 'test'
+  ...
+# Subtest: achievement unlocks once with timestamp, survives reload without notification
+ok 113 - achievement unlocks once with timestamp, survives reload without notification
+  ---
+  duration_ms: 0.31675
+  type: 'test'
+  ...
+# Subtest: legacy secret migration is silent and notification queue never overlaps
+ok 114 - legacy secret migration is silent and notification queue never overlaps
+  ---
+  duration_ms: 0.827768
+  type: 'test'
+  ...
+# Subtest: bad achievement storage does not break loading
+ok 115 - bad achievement storage does not break loading
+  ---
+  duration_ms: 0.248384
+  type: 'test'
+  ...
+# Subtest: rest is gradual, first-person, non-overlapping, configurable and returns exact original pose
+ok 116 - rest is gradual, first-person, non-overlapping, configurable and returns exact original pose
+  ---
+  duration_ms: 1.428826
+  type: 'test'
+  ...
+# Subtest: interrupted rest restores pose without granting future healing or leaving active state
+ok 117 - interrupted rest restores pose without granting future healing or leaving active state
+  ---
+  duration_ms: 0.286006
+  type: 'test'
+  ...
+# Subtest: actual damage event fires only for positive HP loss, never for heal, restore or prevented/invalid damage
+ok 118 - actual damage event fires only for positive HP loss, never for heal, restore or prevented/invalid damage
+  ---
+  duration_ms: 0.401877
+  type: 'test'
+  ...
+# Subtest: world surface aligns roughness and relief coordinates with albedo on instanced geometry
+ok 119 - world surface aligns roughness and relief coordinates with albedo on instanced geometry
+  ---
+  duration_ms: 0.545016
+  type: 'test'
+  ...
+# Subtest: walking is muted and never connected to global audio; no procedural bodies remain
+ok 120 - walking is muted and never connected to global audio; no procedural bodies remain
+  ---
+  duration_ms: 0.88904
+  type: 'test'
+  ...
+# Subtest: mushroom pickups use the reusable billboard only, preserving original effect rules
+ok 121 - mushroom pickups use the reusable billboard only, preserving original effect rules
+  ---
+  duration_ms: 0.893581
+  type: 'test'
+  ...
+# Subtest: cache dig progress is backward compatible and old discovered caches remain accessible
+ok 122 - cache dig progress is backward compatible and old discovered caches remain accessible
+  ---
+  duration_ms: 0.769207
+  type: 'test'
+  ...
+# Subtest: floating window no longer has a backing facade or building collider
+ok 123 - floating window no longer has a backing facade or building collider
+  ---
+  duration_ms: 0.207362
+  type: 'test'
+  ...
+# Subtest: surface impact ray chooses nearest enabled collider and never invents a hit
+ok 124 - surface impact ray chooses nearest enabled collider and never invents a hit
+  ---
+  duration_ms: 2.013328
+  type: 'test'
+  ...
+# Subtest: terrain genuinely excludes both building footprints, paths exclude floors and overlap at a junction only once
+ok 125 - terrain genuinely excludes both building footprints, paths exclude floors and overlap at a junction only once
+  ---
+  duration_ms: 19.081289
+  type: 'test'
+  ...
+# Subtest: collision navigator routes around wall and through opened door at 15Hz, no phasing
+ok 126 - collision navigator routes around wall and through opened door at 15Hz, no phasing
+  ---
+  duration_ms: 3.870134
+  type: 'test'
+  ...
+# Subtest: collision navigator routes around wall and through opened door at 30Hz, no phasing
+ok 127 - collision navigator routes around wall and through opened door at 30Hz, no phasing
+  ---
+  duration_ms: 3.064211
+  type: 'test'
+  ...
+# Subtest: collision navigator routes around wall and through opened door at 60Hz, no phasing
+ok 128 - collision navigator routes around wall and through opened door at 60Hz, no phasing
+  ---
+  duration_ms: 7.765217
+  type: 'test'
+  ...
+# Subtest: collision navigator routes around wall and through opened door at 144Hz, no phasing
+ok 129 - collision navigator routes around wall and through opened door at 144Hz, no phasing
+  ---
+  duration_ms: 5.156403
+  type: 'test'
+  ...
+# Subtest: recorded dialogue follows media clock, pauses, does not truncate, and completes exactly once
+ok 130 - recorded dialogue follows media clock, pauses, does not truncate, and completes exactly once
+  ---
+  duration_ms: 0.575318
+  type: 'test'
+  ...
+# Subtest: exact post-crash dialogue and exactly three canonical rumors
+ok 131 - exact post-crash dialogue and exactly three canonical rumors
+  ---
+  duration_ms: 1.040398
+  type: 'test'
+  ...
+# Subtest: hammam consumes exactly three bundles and water, only once
+ok 132 - hammam consumes exactly three bundles and water, only once
+  ---
+  duration_ms: 0.258521
+  type: 'test'
+  ...
+# Subtest: unique pickups are idempotent across serialization
+ok 133 - unique pickups are idempotent across serialization
+  ---
+  duration_ms: 0.664936
+  type: 'test'
+  ...
+# Subtest: ordinary regenerates 2HP/s for at most 10s and interrupts on damage
+ok 134 - ordinary regenerates 2HP/s for at most 10s and interrupts on damage
+  ---
+  duration_ms: 0.292773
+  type: 'test'
+  ...
+# Subtest: golden absorbs one laser or object by 50%, 30s expiry, no stacking
+ok 135 - golden absorbs one laser or object by 50%, 30s expiry, no stacking
+  ---
+  duration_ms: 0.203934
+  type: 'test'
+  ...
+# Subtest: universal suspends exactly one object, not lasers
+ok 136 - universal suspends exactly one object, not lasers
+  ---
+  duration_ms: 0.150273
+  type: 'test'
+  ...
+# Subtest: special mushrooms cannot activate before the crowbar, and unavailable items do not consume
+ok 137 - special mushrooms cannot activate before the crowbar, and unavailable items do not consume
+  ---
+  duration_ms: 0.194415
+  type: 'test'
+  ...
+# Subtest: button and fuse quest supports both orders
+ok 138 - button and fuse quest supports both orders
+  ---
+  duration_ms: 0.342316
+  type: 'test'
+  ...
+# Subtest: save roundtrip preserves mandatory, optional and combat progress
+ok 139 - save roundtrip preserves mandatory, optional and combat progress
+  ---
+  duration_ms: 1.268637
+  type: 'test'
+  ...
+# Subtest: interrupted companion walk becomes safe waiting checkpoint, corrupted effects filtered
+ok 140 - interrupted companion walk becomes safe waiting checkpoint, corrupted effects filtered
+  ---
+  duration_ms: 0.488811
+  type: 'test'
+  ...
+# Subtest: forest phase save supported alongside historical district saves
+ok 141 - forest phase save supported alongside historical district saves
+  ---
+  duration_ms: 0.922124
+  type: 'test'
+  ...
+# Subtest: forest elevator gated by equipment and completed introduction, no random residential floor
+ok 142 - forest elevator gated by equipment and completed introduction, no random residential floor
+  ---
+  duration_ms: 0.486104
+  type: 'test'
+  ...
+# Subtest: scripted route follows corners smoothly with no backtracking
+ok 143 - scripted route follows corners smoothly with no backtracking
+  ---
+  duration_ms: 0.47411
+  type: 'test'
+  ...
+# Subtest: dialogue locks until last subtitle and completes once, cancel safe
+ok 144 - dialogue locks until last subtitle and completes once, cancel safe
+  ---
+  duration_ms: 0.257926
+  type: 'test'
+  ...
+# Subtest: rabbit food sharing removes one food but applies no player effect
+ok 145 - rabbit food sharing removes one food but applies no player effect
+  ---
+  duration_ms: 0.151215
+  type: 'test'
+  ...
+# Subtest: path graph connects arrival, hammam, lowland, tower, shed and freight
+ok 146 - path graph connects arrival, hammam, lowland, tower, shed and freight
+  ---
+  duration_ms: 0.295046
+  type: 'test'
+  ...
+# Subtest: combat balance and Second Chance recovery are explicit configuration
+ok 147 - combat balance and Second Chance recovery are explicit configuration
+  ---
+  duration_ms: 0.102408
+  type: 'test'
+  ...
+# Subtest: menu follows existing saved phases; no second floor invented
+ok 148 - menu follows existing saved phases; no second floor invented
+  ---
+  duration_ms: 0.799799
+  type: 'test'
+  ...
+# Subtest: menu events have a quiet start, finite crossing and long absence, without state
+ok 149 - menu events have a quiet start, finite crossing and long absence, without state
+  ---
+  duration_ms: 0.20611
+  type: 'test'
+  ...
+# Subtest: planting slots use integer rows: no floating eleventh plant, no leaf buffer overflow; quest root replaces one slot
+ok 150 - planting slots use integer rows: no floating eleventh plant, no leaf buffer overflow; quest root replaces one slot
+  ---
+  duration_ms: 0.910744
+  type: 'test'
+  ...
+# Subtest: cache-guide and follower share distance-paced hops, settle at idle and freeze during pause
+ok 151 - cache-guide and follower share distance-paced hops, settle at idle and freeze during pause
+  ---
+  duration_ms: 0.387108
+  type: 'test'
+  ...
+# Subtest: line of sight is blocked by walls but not by objects beyond the target
+ok 152 - line of sight is blocked by walls but not by objects beyond the target
+  ---
+  duration_ms: 0.898608
+  type: 'test'
+  ...
+# Subtest: parallel rays, height differences, and starting inside a box are handled
+ok 153 - parallel rays, height differences, and starting inside a box are handled
+  ---
+  duration_ms: 0.168832
+  type: 'test'
+  ...
+# Subtest: items preserve supplied URLs and sub-meter source-image scale
+ok 154 - items preserve supplied URLs and sub-meter source-image scale
+  ---
+  duration_ms: 1.972899
+  type: 'test'
+  ...
+# Subtest: looking at a nearby can permits one pickup only
+ok 155 - looking at a nearby can permits one pickup only
+  ---
+  duration_ms: 1.711653
+  type: 'test'
+  ...
+# Subtest: distance, aim, and wall occlusion all gate pickup
+ok 156 - distance, aim, and wall occlusion all gate pickup
+  ---
+  duration_ms: 0.856191
+  type: 'test'
+  ...
+# Subtest: flashlight follows camera, casts a bounded shadow, toggles, and cleans up
+ok 157 - flashlight follows camera, casts a bounded shadow, toggles, and cleans up
+  ---
+  duration_ms: 1.250634
+  type: 'test'
+  ...
+# Subtest: Second Chance: immediate +50 HP, exactly 15 s regen and 30 s half-cost, no max-health overflow
+ok 158 - Second Chance: immediate +50 HP, exactly 15 s regen and 30 s half-cost, no max-health overflow
+  ---
+  duration_ms: 1.637282
+  type: 'test'
+  ...
+# Subtest: sprint cost integrates a buff expiring within the frame; jump/attack/mechanism costs share the same multiplier
+ok 159 - sprint cost integrates a buff expiring within the frame; jump/attack/mechanism costs share the same multiplier
+  ---
+  duration_ms: 0.307162
+  type: 'test'
+  ...
+# Subtest: re-use refreshes not stacks; finite bounded save timers, old snapshots reset safely and lethal damage ends effects
+ok 160 - re-use refreshes not stacks; finite bounded save timers, old snapshots reset safely and lethal damage ends effects
+  ---
+  duration_ms: 0.503694
+  type: 'test'
+  ...
+# Subtest: pump interaction hits the visible model only, respects reach, occlusion and running state
+ok 161 - pump interaction hits the visible model only, respects reach, occlusion and running state
+  ---
+  duration_ms: 7.325503
+  type: 'test'
+  ...
+# Subtest: Second Chance and ordinary mushroom regen coexist without stacking multipliers or exceeding max HP
+ok 162 - Second Chance and ordinary mushroom regen coexist without stacking multipliers or exceeding max HP
+  ---
+  duration_ms: 4.481503
+  type: 'test'
+  ...
+# Subtest: health starts at 100; damage and healing clamp and reject invalid values
+ok 163 - health starts at 100; damage and healing clamp and reject invalid values
+  ---
+  duration_ms: 1.027995
+  type: 'test'
+  ...
+# Subtest: sprinting drains stamina; walking does not; regeneration has a delay
+ok 164 - sprinting drains stamina; walking does not; regeneration has a delay
+  ---
+  duration_ms: 1.514219
+  type: 'test'
+  ...
+# Subtest: exhaustion latches until recovery threshold, even if Shift remains held
+ok 165 - exhaustion latches until recovery threshold, even if Shift remains held
+  ---
+  duration_ms: 0.735783
+  type: 'test'
+  ...
+# Subtest: stamina restoration is bounded and can clear exhaustion
+ok 166 - stamina restoration is bounded and can clear exhaustion
+  ---
+  duration_ms: 0.546114
+  type: 'test'
+  ...
+# Subtest: item counters are isolated and snapshots cannot mutate inventory
+ok 167 - item counters are isolated and snapshots cannot mutate inventory
+  ---
+  duration_ms: 0.828805
+  type: 'test'
+  ...
+# Subtest: empty/full consumption never removes cans or stats and has no success event
+ok 168 - empty/full consumption never removes cans or stats and has no success event
+  ---
+  duration_ms: 0.323407
+  type: 'test'
+  ...
+# Subtest: successful consumption changes only its configured stat and removes exactly one can
+ok 169 - successful consumption changes only its configured stat and removes exactly one can
+  ---
+  duration_ms: 0.434636
+  type: 'test'
+  ...
+# Subtest: global cooldown and voice-busy guard prevent rapid or overlapping consumption
+ok 170 - global cooldown and voice-busy guard prevent rapid or overlapping consumption
+  ---
+  duration_ms: 2.431954
+  type: 'test'
+  ...
+# Subtest: the two restoration effects are independently configurable
+ok 171 - the two restoration effects are independently configurable
+  ---
+  duration_ms: 0.479807
+  type: 'test'
+  ...
+# Subtest: Technical room entire outside perimeter resists entry at floor and jump heights before key
+ok 172 - Technical room entire outside perimeter resists entry at floor and jump heights before key
+  ---
+  duration_ms: 38.993021
+  type: 'test'
+  ...
+# Subtest: Technical roof prevents top drop; unlocked doorway admits real body while shoulders remain solid
+ok 173 - Technical roof prevents top drop; unlocked doorway admits real body while shoulders remain solid
+  ---
+  duration_ms: 11.247664
+  type: 'test'
+  ...
+# Subtest: Full 104m final partition has no floor, jumping, catwalk or outer-edge bypass before power
+ok 174 - Full 104m final partition has no floor, jumping, catwalk or outer-edge bypass before power
+  ---
+  duration_ms: 48.041348
+  type: 'test'
+  ...
+# Subtest: Powered final opening permits player, side shoulders still close lift vestibule
+ok 175 - Powered final opening permits player, side shoulders still close lift vestibule
+  ---
+  duration_ms: 3.363612
+  type: 'test'
+  ...
+# Subtest: Roller visible bounds and collision track every intermediate pose
+ok 176 - Roller visible bounds and collision track every intermediate pose
+  ---
+  duration_ms: 2.854859
+  type: 'test'
+  ...
+# Subtest: Courier farewell walks continuously to the far corner, fades only near the destination
+ok 177 - Courier farewell walks continuously to the far corner, fades only near the destination
+  ---
+  duration_ms: 5.020333
+  type: 'test'
+  ...
+# Subtest: Courier farewell respects collision, waits instead of teleporting, and resumes when clear
+ok 178 - Courier farewell respects collision, waits instead of teleporting, and resumes when clear
+  ---
+  duration_ms: 2.793133
+  type: 'test'
+  ...
+# Subtest: Courier departure saves its progress, clamps corrupt data and does not resurrect legacy completed Couriers
+ok 179 - Courier departure saves its progress, clamps corrupt data and does not resurrect legacy completed Couriers
+  ---
+  duration_ms: 0.889866
+  type: 'test'
+  ...
+# Subtest: ceiling creatures sleep through dark exploration and wake only following saw acquisition/tutorial
+ok 180 - ceiling creatures sleep through dark exploration and wake only following saw acquisition/tutorial
+  ---
+  duration_ms: 17.392637
+  type: 'test'
+  ...
+# Subtest: ceiling grab causes 35 damage after four seconds, with escape immunity and no repeated instant hits
+ok 181 - ceiling grab causes 35 damage after four seconds, with escape immunity and no repeated instant hits
+  ---
+  duration_ms: 6.355827
+  type: 'test'
+  ...
+# Subtest: saw severs a grabbed tongue, releases the player and can finish its fallen body with real fuel use
+ok 182 - saw severs a grabbed tongue, releases the player and can finish its fallen body with real fuel use
+  ---
+  duration_ms: 6.729337
+  type: 'test'
+  ...
+# Subtest: ceiling saw cannot cut through walls, cannot spend an empty tank, and mash with fuel has no penalty
+ok 183 - ceiling saw cannot cut through walls, cannot spend an empty tank, and mash with fuel has no penalty
+  ---
+  duration_ms: 6.581631
+  type: 'test'
+  ...
+# Subtest: cold-boards: visible supported geometry has finite bounds and real part collisions
+ok 184 - cold-boards: visible supported geometry has finite bounds and real part collisions
+  ---
+  duration_ms: 10.226056
+  type: 'test'
+  ...
+# Subtest: final-0: visible supported geometry has finite bounds and real part collisions
+ok 185 - final-0: visible supported geometry has finite bounds and real part collisions
+  ---
+  duration_ms: 25.980341
+  type: 'test'
+  ...
+# Subtest: final-1: visible supported geometry has finite bounds and real part collisions
+ok 186 - final-1: visible supported geometry has finite bounds and real part collisions
+  ---
+  duration_ms: 7.427625
+  type: 'test'
+  ...
+# Subtest: final-2: visible supported geometry has finite bounds and real part collisions
+ok 187 - final-2: visible supported geometry has finite bounds and real part collisions
+  ---
+  duration_ms: 5.45489
+  type: 'test'
+  ...
+# Subtest: store saves migrate old campaigns and roundtrip all floor systems without resets
+ok 188 - store saves migrate old campaigns and roundtrip all floor systems without resets
+  ---
+  duration_ms: 4.163205
+  type: 'test'
+  ...
+# Subtest: saw drains only performed work, carries full-tank pickups and never shares generator diesel
+ok 189 - saw drains only performed work, carries full-tank pickups and never shares generator diesel
+  ---
+  duration_ms: 0.450764
+  type: 'test'
+  ...
+# Subtest: emergency canisters are idempotent except genuine empty-tank/no-reserve recovery
+ok 190 - emergency canisters are idempotent except genuine empty-tank/no-reserve recovery
+  ---
+  duration_ms: 0.228828
+  type: 'test'
+  ...
+# Subtest: generator requires both components and II I III, rejects wrong order and cannot duplicate start
+ok 191 - generator requires both components and II I III, rejects wrong order and cannot duplicate start
+  ---
+  duration_ms: 1.662906
+  type: 'test'
+  ...
+# Subtest: missions 5/6 accept either order 5 → 6 and repair waits for both
+ok 192 - missions 5/6 accept either order 5 → 6 and repair waits for both
+  ---
+  duration_ms: 1.078723
+  type: 'test'
+  ...
+# Subtest: missions 5/6 accept either order 6 → 5 and repair waits for both
+ok 193 - missions 5/6 accept either order 6 → 5 and repair waits for both
+  ---
+  duration_ms: 0.273953
+  type: 'test'
+  ...
+# Subtest: restore clamps invalid data, unique pickups, creature states and maximum three living Fogs
+ok 194 - restore clamps invalid data, unique pickups, creature states and maximum three living Fogs
+  ---
+  duration_ms: 0.607986
+  type: 'test'
+  ...
+# Subtest: catwalk enemy elevation survives store reload without changing forest ground enemies
+ok 195 - catwalk enemy elevation survives store reload without changing forest ground enemies
+  ---
+  duration_ms: 0.241429
+  type: 'test'
+  ...
+# Subtest: quest explanations preserve eleven main missions, three sides and hidden-search goals
+ok 196 - quest explanations preserve eleven main missions, three sides and hidden-search goals
+  ---
+  duration_ms: 1.13884
+  type: 'test'
+  ...
+# Subtest: bus glass is completely inside the body envelope and inset from its outer skin
+ok 197 - bus glass is completely inside the body envelope and inset from its outer skin
+  ---
+  duration_ms: 1.695323
+  type: 'test'
+  ...
+# Subtest: side panes have bounded ordered sections and no overlap with the next pane or end pillar
+ok 198 - side panes have bounded ordered sections and no overlap with the next pane or end pillar
+  ---
+  duration_ms: 0.443144
+  type: 'test'
+  ...
+# Subtest: rear glazing matches front glazing and has headers, pillars, seals, lights, grille and bumper
+ok 199 - rear glazing matches front glazing and has headers, pillars, seals, lights, grille and bumper
+  ---
+  duration_ms: 0.356288
+  type: 'test'
+  ...
+# Subtest: bus wheel openings are not filled with lower side panels
+ok 200 - bus wheel openings are not filled with lower side panels
+  ---
+  duration_ms: 0.320208
+  type: 'test'
+  ...
+# Subtest: all bus glazing moves rigidly with its bus root, including rear windows
+ok 201 - all bus glazing moves rigidly with its bus root, including rear windows
+  ---
+  duration_ms: 1.163684
+  type: 'test'
+  ...
+# Subtest: world-scale surfaces compose with radial fog and include instancing in texture coordinates
+ok 202 - world-scale surfaces compose with radial fog and include instancing in texture coordinates
+  ---
+  duration_ms: 0.770418
+  type: 'test'
+  ...
+# Subtest: invalid surface scales are rejected rather than producing blank shader samples
+ok 203 - invalid surface scales are rejected rather than producing blank shader samples
+  ---
+  duration_ms: 0.376908
+  type: 'test'
+  ...
+# Subtest: fourteen residential complexes are distributed across the district with varied architecture
+ok 204 - fourteen residential complexes are distributed across the district with varied architecture
+  ---
+  duration_ms: 0.259279
+  type: 'test'
+  ...
+# Subtest: new residential blocks preserve bus-width clearance along all connecting boulevards
+ok 205 - new residential blocks preserve bus-width clearance along all connecting boulevards
+  ---
+  duration_ms: 5.179155
+  type: 'test'
+  ...
+# Subtest: decorative rotation is instanced correctly and any solid uses its rotated bounds
+ok 206 - decorative rotation is instanced correctly and any solid uses its rotated bounds
+  ---
+  duration_ms: 2.13178
+  type: 'test'
+  ...
+1..206
+# tests 206
+# suites 0
+# pass 206
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6810.087043

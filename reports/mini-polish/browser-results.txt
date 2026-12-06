@@ -1,0 +1,23 @@
+
+Running 4 tests using 1 worker
+
+[1/4] tests/browser/interface-polish.spec.js:9:1 › New menu: space crossing, forest save theme, pause map, settings, help and no in-game control strip
+[2/4] tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+PRESENTATION RESULT {
+  count: 177,
+  heightRange: 0.0846738814091531,
+  moved: 4.255000000000052
+}
+
+[3/4] tests/browser/mini-polish.spec.js:6:1 › Pump model-only interaction, old prerequisites/start action and contained horizontal water (no floor navigation geometry)
+[4/4] tests/browser/mini-polish.spec.js:20:1 › Second Chance uses real Key7, consumes inventory, displays countdowns, saves timers and keeps only scanning attack warning
+tests/browser/mini-polish.spec.js:20:1 › Second Chance uses real Key7, consumes inventory, displays countdowns, saves timers and keeps only scanning attack warning
+MINI ATTACK MESSAGES [
+  { kind: 'charged', text: '' },
+  { kind: 'burst', text: '' },
+  { kind: 'throw', text: '' },
+  { kind: 'scan', text: 'Сканирующий луч · уходите за край сектора' }
+]
+
+  4 passed (5.2m)

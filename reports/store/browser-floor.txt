@@ -1,0 +1,10 @@
+
+Running 6 tests using 1 worker
+
+[1/6] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+[2/6] tests/browser/store.spec.js:13:1 › Store campaign integration: dark arrival, real pickups, generator, stair collision, companions and reload
+[3/6] tests/browser/store.spec.js:40:1 › Courier uses only voiced meeting lines; final gate opens before cutting and save remains on store floor
+[4/6] tests/browser/store.spec.js:49:1 › Real grab E input, reserve R, idle/pause fuel and courier recording offset survive reload; PA redirects nearby Fog memory
+[5/6] tests/browser/store.spec.js:67:1 › Store visual checkpoints show original logo, cold nest and physical upper deck without floor route meshes
+[6/6] tests/browser/store.spec.js:76:1 › A saved completed forest automatically continues into store with the same companion and tamed rabbit
+  6 passed (3.7m)

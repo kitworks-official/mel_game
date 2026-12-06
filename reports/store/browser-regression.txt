@@ -1,0 +1,28 @@
+
+Running 9 tests using 1 worker
+
+[1/9] tests/browser/interface-polish.spec.js:9:1 › New menu: space crossing, forest save theme, pause map, settings, help and no in-game control strip
+[2/9] tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+PRESENTATION RESULT {
+  count: 177,
+  heightRange: 0.0846738814091531,
+  moved: 4.255000000000052
+}
+
+[3/9] tests/browser/mini-polish.spec.js:6:1 › Pump model-only interaction, old prerequisites/start action and contained horizontal water (no floor navigation geometry)
+[4/9] tests/browser/mini-polish.spec.js:20:1 › Second Chance uses real Key7, consumes inventory, displays countdowns, saves timers and keeps only scanning attack warning
+tests/browser/mini-polish.spec.js:20:1 › Second Chance uses real Key7, consumes inventory, displays countdowns, saves timers and keeps only scanning attack warning
+MINI ATTACK MESSAGES [
+  { kind: 'charged', text: '' },
+  { kind: 'burst', text: '' },
+  { kind: 'throw', text: '' },
+  { kind: 'scan', text: 'Сканирующий луч · уходите за край сектора' }
+]
+
+[5/9] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+[6/9] tests/browser/store.spec.js:13:1 › Store campaign integration: dark arrival, real pickups, generator, stair collision, companions and reload
+[7/9] tests/browser/store.spec.js:40:1 › Courier uses only voiced meeting lines; final gate opens before cutting and save remains on store floor
+[8/9] tests/browser/store.spec.js:49:1 › Real grab E input, reserve R, idle/pause fuel and courier recording offset survive reload; PA redirects nearby Fog memory
+[9/9] tests/browser/store.spec.js:67:1 › Store visual checkpoints show original logo, cold nest and physical upper deck without floor route meshes
+  9 passed (9.4m)

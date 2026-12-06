@@ -1,0 +1,8 @@
+
+Running 4 tests using 1 worker
+
+[1/4] tests/browser/store-polish.spec.js:10:1 › Real store perimeter movement, physical paths, locked stage sequencing and battery support poses
+[2/4] tests/browser/store-polish.spec.js:66:1 › Polished catalogue, materials and zone visual checkpoints; battery dimensions and support bounds
+[3/4] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+[4/4] tests/browser/store.spec.js:40:1 › Courier uses only voiced meeting lines; final gate opens before cutting and save remains on store floor
+  4 passed (2.9m)

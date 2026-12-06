@@ -2,32 +2,54 @@ import * as THREE from 'three';
 import type { FPSController } from './FPSController';
 import { randomSeed } from './textures';
 
+const fogMaterials = new WeakSet<THREE.Material>();
+/** Radial fog must measure interpolated view POSITION per fragment, not interpolate vertex lengths.
+ * Interpolating corner distances made giant ground faces fog-colored even under the player. */
+export function configureRadialFog(material: THREE.Material) {
+  if (!('fog' in material) || !material.fog || fogMaterials.has(material)) return;
+  fogMaterials.add(material);
+  const previous = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    const varying = '\n#ifdef USE_FOG\nvarying vec3 vMurinoFogPosition;\n#endif';
+    shader.vertexShader = shader.vertexShader.replace('#include <fog_pars_vertex>', '#include <fog_pars_vertex>' + varying)
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vMurinoFogPosition = mvPosition.xyz;\n#endif');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>' + varying)
+      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replaceAll('vFogDepth', 'length(vMurinoFogPosition)'));
+  };
+  material.customProgramCacheKey = () => `${key}/murino-radial-fog-v2`;
+  material.needsUpdate = true;
+}
+
 export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
-  const fogColor = new THREE.Color('#92a0a2');
+  const fogColor = new THREE.Color('#35433e');
   scene.background = fogColor;
-  scene.fog = new THREE.Fog(fogColor, 23, 105);
+  // Dense enough to swallow the far slab, without losing the nearer courtyard edges.
+  scene.fog = new THREE.FogExp2(fogColor, 0.024);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.88;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  scene.add(new THREE.HemisphereLight('#c4d7e4', '#66695a', 2.1));
-  const sun = new THREE.DirectionalLight('#dbe4e7', 1.75);
+  scene.add(new THREE.HemisphereLight('#9aafa8', '#3b4435', 0.48));
+  const sun = new THREE.DirectionalLight('#abbfb5', 0.32);
   sun.position.set(-24, 52, 20); sun.target.position.set(0, 0, -3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 125 });
   sun.shadow.normalBias = 0.065; sun.shadow.bias = -0.0002;
   scene.add(sun, sun.target);
-  // The light and map are static: the shadow map only needs one render.
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  // Cache the static sun, while allowing the moving flashlight to refresh its own shadow.
+  renderer.shadowMap.autoUpdate = true;
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
 
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
+  // Fog is mixed in output color space, so the sky must bypass tone mapping to match it.
   const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-  gradient.addColorStop(0, '#5e727f'); gradient.addColorStop(0.5, '#91a0a5'); gradient.addColorStop(1, '#aab2af');
+  gradient.addColorStop(0, '#35433e'); gradient.addColorStop(0.5, '#35433e'); gradient.addColorStop(1, '#35433e');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
   const clouds = document.createElement('canvas'); clouds.width = 1024; clouds.height = 512;
   const cloudCtx = clouds.getContext('2d')!;
@@ -37,7 +59,7 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
     // Wrap across the UV seam; fade to a uniform color at the dome's poles.
     for (const offset of [-1024, 0, 1024]) {
       const cloud = cloudCtx.createRadialGradient(x + offset, y, 0, x + offset, y, radius);
-      cloud.addColorStop(0, 'rgba(212,218,210,0.065)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
+      cloud.addColorStop(0, 'rgba(145,164,148,0.008)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
       cloudCtx.fillStyle = cloud; cloudCtx.fillRect(0, 0, 1024, 512);
     }
   }
@@ -48,8 +70,23 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
   cloudCtx.fillStyle = mask; cloudCtx.fillRect(0, 0, 1024, 512);
   ctx.drawImage(clouds, 0, 0);
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
   scene.add(sky);
+  let regionX = Infinity, regionZ = Infinity;
+  return {
+    update(position: THREE.Vector3) {
+      sky.position.copy(position);
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) for (const material of Array.isArray(object.material) ? object.material : [object.material]) configureRadialFog(material);
+      });
+      const x = Math.round(position.x / 32) * 32, z = Math.round(position.z / 32) * 32;
+      if (x !== regionX || z !== regionZ) {
+        regionX = x; regionZ = z;
+        sun.target.position.set(x, 0, z - 3); sun.position.set(x - 24, 52, z + 20);
+        sun.shadow.needsUpdate = true;
+      }
+    },
+  };
 }
 
 /** Camera-only effects never alter the collision body's position or aim. */

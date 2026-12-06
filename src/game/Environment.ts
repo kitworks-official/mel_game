@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CollisionWorld } from './collision';
-import { facadeTexture, groundTexture, randomSeed, signTexture } from './textures';
+import { facadeTexture, randomSeed, signTexture } from './textures';
+
+import { SurfacePalette } from './SurfaceMaterials';
 
 type Material = THREE.MeshStandardMaterial;
 
@@ -9,7 +11,8 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
   const root = new THREE.Group(); root.name = 'Murino courtyard'; scene.add(root);
   const random = randomSeed(94);
   const mat = (color: string, roughness = 0.93) => new THREE.MeshStandardMaterial({ color, roughness });
-  const concrete = mat('#929a94'), curb = mat('#adb0a5'), darkConcrete = mat('#616d6d');
+  const surfaces = new SurfacePalette();
+  const concrete = surfaces.material('concrete', '#929a94'), curb = surfaces.material('concrete', '#adb0a5'), darkConcrete = surfaces.material('concrete', '#616d6d');
   const metal = mat('#39494a', 0.75), rust = mat('#725449'), wood = mat('#665e4c');
   const mutedRed = mat('#815c50'), mutedBlue = mat('#4d747e'), glass = mat('#263e47', 0.36);
   const bark = mat('#534f46'), roof = mat('#626f71'), lamp = mat('#cfc39d');
@@ -40,24 +43,21 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
     if (!batch.has(cylinder)) batch.set(cylinder, []);
     batch.get(cylinder)!.push(transform.matrix.clone());
   }
-  const asphaltMap = groundTexture('asphalt'); asphaltMap.repeat.set(28, 28);
-  const asphalt = mat('#bbc3c3'); asphalt.map = asphaltMap;
+  const asphalt = surfaces.material('asphalt', '#bbc3c3');
   box(0, -0.15, 0, 110, 0.3, 110, asphalt);
-  const pavementMap = groundTexture('concrete'); pavementMap.repeat.set(1, 1);
-  const pavement = mat('#b6beb6'); pavement.map = pavementMap;
+  const pavement = surfaces.material('concrete', '#b6beb6');
   // Apartment-side pavements and the raised inner courtyard.
   box(-35.6, 0.06, 0, 5, 0.12, 78, pavement, true, 'west sidewalk');
   box(35.6, 0.06, 0, 5, 0.12, 78, pavement, true, 'east sidewalk');
   box(0, 0.06, -31.8, 67, 0.12, 4, pavement, true, 'north sidewalk');
   box(0, 0.06, 34.5, 67, 0.12, 4, pavement, true, 'south sidewalk');
   box(0, 0.065, 0, 49, 0.13, 43, pavement, true, 'courtyard curb');
-  const grassMap = groundTexture('grass'); grassMap.repeat.set(7, 6);
-  const grass = mat('#a9af98'); grass.map = grassMap;
+  const grass = surfaces.material('grass', '#a9af98');
   for (const x of [-13, 13]) for (const z of [-11.5, 11.5]) {
     box(x, 0.135, z, 21, 0.015, 17, grass);
   }
   // Broken white parking marks along the access roads.
-  const roadPaint = mat('#a9aaa0');
+  const roadPaint = surfaces.material('asphalt', '#a9aaa0', 4);
   for (let z = -24; z <= 24; z += 6) {
     box(-32.8, 0.012, z, 3.5, 0.014, 0.09, roadPaint);
     box(32.8, 0.012, z, 3.5, 0.014, 0.09, roadPaint);
@@ -66,8 +66,8 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
   // Precast-panel apartment slabs: repeating textures keep the window count inexpensive.
   const facadeBase = facadeTexture();
   function building(x: number, z: number, width: number, depth: number, height: number) {
-    const frontMap = facadeBase.clone(); frontMap.repeat.set(width / 3.15, height / 3.05);
-    const sideMap = facadeBase.clone(); sideMap.repeat.set(depth / 3.15, height / 3.05);
+    const frontMap = facadeBase.clone(); frontMap.repeat.set(width / 12.6, height / 12.2);
+    const sideMap = facadeBase.clone(); sideMap.repeat.set(depth / 12.6, height / 12.2);
     const front = mat('#c0c3bb'); front.map = frontMap;
     const side = mat('#adb7b2'); side.map = sideMap;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), [side, side, roof, darkConcrete, front, front]);
@@ -82,7 +82,11 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
   building(0, -41, 94, 13, 36.6);
   building(-45, 0, 13, 72, 33.55);
   building(45, 0, 13, 72, 39.65);
-  building(0, 44, 94, 13, 30.5);
+  // Keep the southern slab, but open a real, bus-sized through-arch to the district.
+  building(-27, 44, 40, 13, 30.5);
+  building(27, 44, 40, 13, 30.5);
+  const archFace = mat('#adb5a8'); archFace.map = facadeBase.clone(); archFace.map.repeat.set(14 / 12.6, 25.7 / 12.2);
+  box(0, 17.65, 44, 14, 25.7, 13, archFace, true, 'southern arch overhead');
 
   // Front-facing entrance porches, building address plates and patchy balcony bands.
   function sign(text: string, sub: string, x: number, y: number, z: number, yaw = 0, w = 2.8, h = 1.4) {
@@ -133,11 +137,6 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
   for (const x of [-23.5, 23.5]) for (const z of [-11.5, 11.5]) fence(x, z, 17, true);
   // Physical perimeter fences close the gaps between the blocks.
   for (const x of [-38, 38]) for (const z of [-35.5, 36.5]) fence(x, z, 4, true, 2.6);
-  // Safety perimeter outside the visible blocks; not reachable through the buildings.
-  world.addBox(-53, 3, 0, 1, 6, 108, 'map boundary');
-  world.addBox(53, 3, 0, 1, 6, 108, 'map boundary');
-  world.addBox(0, 3, -53, 108, 6, 1, 'map boundary');
-  world.addBox(0, 3, 53, 108, 6, 1, 'map boundary');
 
   function bench(x: number, z: number, yaw = 0) {
     const rotation = new THREE.Euler(0, yaw, 0);
@@ -232,7 +231,7 @@ export function createEnvironment(scene: THREE.Scene, world: CollisionWorld) {
   box(-34.7, 0.77, -29, 2.5, 1.4, 1.4, mutedBlue, true, 'dumpster');
   box(-34.7, 1.5, -29, 2.65, 0.1, 1.5, metal);
   // Grates and shallow dark puddles, without real-time reflections.
-  const puddle = mat('#62777b', 0.27);
+  const puddle = surfaces.material('asphalt', '#62777b', 4, 0.27);
   for (const [x, z, w, d] of [[-27.7, 16, 1.8, 4], [28, -9, 1.5, 3.5], [12, 27, 4, 0.8], [-15, -27, 3, 0.7]]) {
     box(x, 0.015, z, w, 0.015, d, puddle);
   }
