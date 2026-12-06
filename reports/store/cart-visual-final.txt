@@ -1,0 +1,6 @@
+
+Running 2 tests using 1 worker
+
+[1/2] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+[2/2] tests/browser/store.spec.js:67:1 › Store visual checkpoints show original logo, cold nest and physical upper deck without floor route meshes
+  2 passed (1.5m)

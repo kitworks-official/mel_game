@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "ca321f60abe06a5b344dc08ea393e352b9161fcc",
+  "recordings": [
+    {
+      "path": "assets/sounds/курьер_встреча_этаж3.wav",
+      "sha256": "c47f7135dfb2110a6a7ad7d1db79a177a1363df3ee5a7e505417c9d4580a8aaf",
+      "seconds": 17.94612244897959,
+      "identicalToMain": true
+    },
+    {
+      "path": "assets/sounds/курьер_вылет.wav",
+      "sha256": "83a7c29f24dd1aae779401ecd0e02f21df93df92aeb4ae1cbe03d777741919db",
+      "seconds": 4.440816326530612,
+      "identicalToMain": true
+    },
+    {
+      "path": "assets/sounds/курьер_фоги_в_иллюминаторе.wav",
+      "sha256": "68eb2c3719a9537650f24bc8626f0cb4ac070949f26ce0081bb05efdc5a329b2",
+      "seconds": 5.825306122448979,
+      "identicalToMain": true
+    }
+  ]
+}

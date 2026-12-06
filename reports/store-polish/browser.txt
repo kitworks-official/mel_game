@@ -1,0 +1,13 @@
+
+Running 9 tests using 1 worker
+
+[1/9] tests/browser/store-polish.spec.js:10:1 › Real store perimeter movement, physical paths, locked stage sequencing and battery support poses
+[2/9] tests/browser/store-polish.spec.js:61:1 › Polished catalogue, materials and zone visual checkpoints; battery dimensions and support bounds
+[3/9] tests/browser/store-polish.spec.js:84:1 › Courier walks away with shared rabbit hop, pauses, survives reload and only vanishes in far corner
+[4/9] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+[5/9] tests/browser/store.spec.js:13:1 › Store campaign integration: dark arrival, real pickups, generator, stair collision, companions and reload
+[6/9] tests/browser/store.spec.js:40:1 › Courier uses only voiced meeting lines; final gate opens before cutting and save remains on store floor
+[7/9] tests/browser/store.spec.js:49:1 › Real grab E input, reserve R, idle/pause fuel and courier recording offset survive reload; PA redirects nearby Fog memory
+[8/9] tests/browser/store.spec.js:67:1 › Store visual checkpoints show original logo, cold nest and physical upper deck without floor route meshes
+[9/9] tests/browser/store.spec.js:76:1 › A saved completed forest automatically continues into store with the same companion and tamed rabbit
+  9 passed (6.3m)

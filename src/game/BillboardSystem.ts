@@ -6,6 +6,7 @@ export interface BillboardDefinition {
   /** Height of the full source image, including its original transparent margins. */
   height: number;
   name: string;
+  tint?: string;
 }
 
 /** Cylindrical billboards rotate around Y only, keeping cutouts upright.
@@ -36,7 +37,7 @@ export class BillboardSystem {
       }
     }
     const material = new THREE.MeshStandardMaterial({
-      map: texture, color: '#bac6c3', roughness: 1,
+      map: texture, color: definition.tint ?? '#bac6c3', roughness: 1,
       transparent: true, alphaTest: 0.2, side: THREE.DoubleSide,
     });
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
@@ -45,6 +46,7 @@ export class BillboardSystem {
     plane.position.y += height * (bottom / image.height - 0.5);
     plane.receiveShadow = true;
     this.planes.push(plane); this.scene.add(plane);
+    return plane;
   }
 
   update(camera: THREE.Camera) {

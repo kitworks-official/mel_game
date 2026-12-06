@@ -1,0 +1,16 @@
+{
+  "render": {
+    "frame": 50,
+    "calls": 535,
+    "triangles": 101378,
+    "points": 0,
+    "lines": 0
+  },
+  "memory": {
+    "geometries": 234,
+    "textures": 153
+  },
+  "programs": 40,
+  "visibleSpiders": 1,
+  "particleCapacity": 192
+}

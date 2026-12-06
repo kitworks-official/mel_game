@@ -1,0 +1,5 @@
+
+Running 1 test using 1 worker
+
+[1/1] tests/browser/store.spec.js:67:1 › Store visual checkpoints show original logo, cold nest and physical upper deck without floor route meshes
+  1 passed (53.1s)

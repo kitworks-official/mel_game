@@ -1,0 +1,49 @@
+
+> murino-courtyard@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 145 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.58 kB │ gzip:   0.37 kB
+dist/assets/лого_светофор-T8upJS83.png                           63.48 kB
+dist/assets/звук_монтировки-1PU44F9I.wav                         64.59 kB
+dist/assets/шляпа_обычная-BF0KTKbD.png                           88.39 kB
+dist/assets/шляпа_золотая-C1X8qY_0.png                          118.60 kB
+dist/assets/открытие_двери-BGJ1nhe1.wav                         171.80 kB
+dist/assets/дод_говорит(звук убрать)-BhHftPI-.mp4               220.41 kB
+dist/assets/ходьба(звук убрать)-CU_f25AY.mp4                    313.70 kB
+dist/assets/испуганность-DuguxFLx.mp4                           321.10 kB
+dist/assets/мотор_работает-Dq9Jv8R5.wav                         374.65 kB
+dist/assets/чекушка-ZtzovcaT.png                                376.82 kB
+dist/assets/заяц_бурмалдаец-DpXI7hoD.png                        423.03 kB
+dist/assets/мытя-MicK8502.png                                   447.26 kB
+dist/assets/фог-C9FxZH2K.png                                    489.73 kB
+dist/assets/шляпа_вселенусовая-4ASV346O.png                     573.24 kB
+dist/assets/курьер-lakeMQEF.png                                 600.58 kB
+dist/assets/артур-BBX2ZmVS.png                                  603.77 kB
+dist/assets/мотор_стартует-D0SPPnwt.wav                         725.34 kB
+dist/assets/дод_байка_3-Cq7QT0gy.wav                            735.05 kB
+dist/assets/дод_байка_1-Bh_dvX1p.wav                            778.83 kB
+dist/assets/сладость_приятность_вкусность_фраза-9N8WHHHL.wav    852.05 kB
+dist/assets/дод_байка_2-C6agweK1.wav                            866.38 kB
+dist/assets/диалог_1-BAXL_TnK.wav                               940.11 kB
+dist/assets/вкусность2_консерва-HzIL6Xos.png                  1,024.75 kB
+dist/assets/урон_по_ч-BVNGeG2Q.wav                            1,032.24 kB
+dist/assets/вкусность_консерва-CJkcq9-h.png                   1,042.41 kB
+dist/assets/курьер_после_квеста-B_JDorvw.wav                  1,099.09 kB
+dist/assets/спокойность-mnev-4LG.mp4                          1,142.56 kB
+dist/assets/курьер_встреча-Hej2-c5L.wav                       1,239.63 kB
+dist/assets/бэм_бэм_бэм-CzJVO-tD.mp4                          1,368.35 kB
+dist/assets/дод_фраза_про_бурмалдайца-DImUQYWW.wav            1,799.50 kB
+dist/assets/murino_OST-Dy3aOPPf.wav                           9,617.45 kB
+dist/assets/index-9imYS0tw.css                                   30.72 kB │ gzip:   8.00 kB
+dist/assets/index-CpgsUThA.js                                 1,172.68 kB │ gzip: 353.45 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.33s

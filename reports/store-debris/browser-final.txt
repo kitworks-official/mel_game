@@ -1,0 +1,6 @@
+
+Running 2 tests using 1 worker
+
+[1/2] tests/browser/store-polish.spec.js:66:1 › Polished catalogue, materials and zone visual checkpoints; battery dimensions and support bounds
+[2/2] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+  2 passed (2.1m)
