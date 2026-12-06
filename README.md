@@ -17,6 +17,10 @@ are built from a single tested visual/collision boundary plan.
 See [third-floor implementation](reports/lab/REPORT.md) and
 [visual and gameplay polish / validation](reports/lab/POLISH.md).
 
+Druun now has event-bound silent reactions, occasional clean-source smirks, a two-minute AFK
+address, delayed humming during actual shared elevator travel, and an original voiced clap/
+“Поехали!” after boarding the shuttle. See [behaviour, audio rules and validation](reports/druun/IMPLEMENTATION.md).
+
 The dated reports below are historical milestones, not the current test totals or scope.
 
 ## Run

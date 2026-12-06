@@ -1,3 +1,4 @@
+import type {DruunFootage} from './DruunFootage';
 import {CollisionNavigator} from './CollisionNavigator';
 import type {CollisionWorld} from '../collision';
 import * as THREE from 'three';
@@ -32,6 +33,7 @@ export class VideoCharacter {
   private meshes: THREE.Mesh[] = [];
   private current = -1;
   private starting=new Set<HTMLVideoElement>();
+  expressions?:DruunFootage;
   error = '';
   constructor(name: string, clips: { url: string; width: number; height: number; center: number; muted: boolean; loop?:boolean }[]) {
     this.root.name = name;
@@ -46,12 +48,13 @@ export class VideoCharacter {
   }
   update(camera: THREE.Camera, clip: number, active: boolean) {
     faceVideoCamera(this.root,camera);
+    clip=this.expressions?.resolve(clip,active)??clip;
     if (this.current !== clip) { this.videos.forEach(v => v.pause()); this.meshes.forEach((m, i) => { m.visible = i === clip; }); this.current = clip; }
     const v = this.videos[clip];
     if (!active || !this.root.visible) v.pause();
-    else if (v.paused && !this.starting.has(v)) {
+    else if (v.paused && !v.ended && !this.starting.has(v)) {
       this.starting.add(v);
-      void v.play().then(()=>{this.error='';}).catch((cause:unknown)=>{
+      void v.play().then(()=>{if(this.videos[this.current]!==v||!this.root.visible)v.pause();else this.error='';}).catch((cause:unknown)=>{
         // An intentional pause/switch can reject an in-flight play promise; it is not an autoplay failure.
         if (!(cause instanceof DOMException && cause.name==='AbortError')) this.error='Видео заблокировано браузером · Esc → Resume';
       }).finally(()=>this.starting.delete(v));

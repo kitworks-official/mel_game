@@ -176,11 +176,11 @@ export class StoreScene {
   const play=active&&!this.dialogue.active&&s.departure===0;
   this.combat.quest.tickEffect(play?dt:0,n=>this.options.stats.heal(n));
   const done=completedMissions(s);
-  if(play&&s.boxFall===0&&body.z< -3&&Math.abs(body.x-5.5)<7){s.boxFall=.001;this.sound.clank();this.message('Коробки срываются с верхней полки. Держитесь подальше от штабелей.');}
+  if(play&&s.boxFall===0&&body.z< -3&&Math.abs(body.x-5.5)<7){s.boxFall=.001;this.companion.expressions?.request('look','store-boxes',this.layout.fallingBoxes.getWorldPosition(new THREE.Vector3()));this.sound.clank();this.message('Коробки срываются с верхней полки. Держитесь подальше от штабелей.');}
   if(play&&s.boxFall>0&&s.boxFall<1)s.boxFall=Math.min(1,s.boxFall+dt*.8);
   this.wetTimer-=tick;if(play&&this.wetTimer<=0){const near=Math.min(...this.creatures.targets.filter(t=>s.creatures[t.id]!=='dead').map(t=>Math.hypot(body.x-t.x,body.z-t.z)));this.sound.wet(near);this.wetTimer=2.5;}
   if(play&&s.paTime>0&&this.pa.paused&&!this.pa.ended)void this.pa.play().catch(()=>{});
-  if(play&&has(s,'tech-door')&&s.cart[0]>=1&&body.z< -38&&body.x< -20&&s.collapse===0){s.collapse=.001;this.sound.clank();this.message('Стеллаж падает! Восточный проход свободен.');}
+  if(play&&has(s,'tech-door')&&s.cart[0]>=1&&body.z< -38&&body.x< -20&&s.collapse===0){s.collapse=.001;this.companion.expressions?.request('fear','store-collapse',this.layout.collapse.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,2,0)));this.sound.clank();this.message('Стеллаж падает! Восточный проход свободен.');}
   if(s.collapse>0&&s.collapse<1&&play)s.collapse=Math.min(1,s.collapse+dt*.6);
   if(s.pallet>0&&s.pallet<1&&play)s.pallet=Math.min(1,s.pallet+dt*.8);
   if(play&&has(s,'generator')&&!has(s,'gen-failed')){s.lightTime=Math.min(12,s.lightTime+dt);s.generatorFuel=Math.max(0,s.generatorFuel-dt*.02);}
