@@ -6,3 +6,6 @@ playwright-report/
 test-results/
 
 .arena/
+
+# Downloadable production archives; regenerate with npm run build:pages.
+/deliverables/*.zip
