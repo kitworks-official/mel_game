@@ -11,7 +11,8 @@ export const ITEM_PLACEMENTS: ReadonlyArray<{ id: ItemId; position: [number, num
   { id: 'vkusnost', position: [9.5, 0.145, 5] },
   { id: 'meat', position: [16.5, 0.145, 5] },
 ];
-interface WorldItem { id: ItemId; mesh: THREE.Mesh; collected: boolean }
+export interface ItemPlacement { id: ItemId; position: [number, number, number]; key?: string }
+interface WorldItem { key: string; id: ItemId; mesh: THREE.Mesh; collected: boolean }
 
 /** Small, non-solid items use a pickup sphere, not a player-blocking wall-sized collider. */
 export class ItemSystem {
@@ -22,13 +23,13 @@ export class ItemSystem {
   private disposed = false;
   readonly ready: Promise<void>;
 
-  constructor(billboards: BillboardSystem, private world: CollisionWorld, readonly inventory: Inventory, urls: Record<ItemId, string>) {
-    this.ready = Promise.all(ITEM_PLACEMENTS.map(async placement => {
+  constructor(billboards: BillboardSystem, private world: CollisionWorld, readonly inventory: Inventory, urls: Record<ItemId, string>, placements: readonly ItemPlacement[] = ITEM_PLACEMENTS) {
+    this.ready = Promise.all(placements.map(async (placement, index) => {
       const definition = inventory.definitions[placement.id];
       const mesh = await billboards.add({
         url: urls[placement.id], position: placement.position, height: definition.imageHeight, name: definition.name, tint: '#ffffff',
       });
-      if (mesh && !this.disposed) this.items.push({ id: placement.id, mesh, collected: false });
+      if (mesh && !this.disposed) this.items.push({ key: placement.key ?? `world-${index}`, id: placement.id, mesh, collected: false });
     })).then(() => {});
   }
 
@@ -57,6 +58,9 @@ export class ItemSystem {
     this.inventory.collect(item.id);
     return item.id;
   }
+
+  collectedKeys() { return this.items.filter(i => i.collected).map(i => i.key); }
+  restoreCollected(keys: string[]) { for (const item of this.items) { item.collected = keys.includes(item.key); item.mesh.visible = !item.collected; } }
 
   // BillboardSystem owns GPU resources. Hide remaining instances during asynchronous teardown.
   dispose() { this.disposed = true; this.items.forEach(item => { item.mesh.visible = false; }); this.items = []; }

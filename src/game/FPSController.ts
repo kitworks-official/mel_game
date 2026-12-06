@@ -12,27 +12,33 @@ export class FPSController {
   yaw = 0.34;
   pitch = -0.025;
   sprinting = false;
+  speedMultiplier=1;
+  sprintAllowed=true;
+  crouchEnabled=false;
   distance = 0;
   private locked = false;
+  movementEnabled = true;
+  inputEnabled = true;
+  lookEnabled = true;
   private jumpQueued = false;
   private callbacks: (() => void)[] = [];
   onLand: (speed: number) => void = () => {};
 
-  constructor(readonly camera: THREE.PerspectiveCamera, readonly element: HTMLElement, readonly world: CollisionWorld, readonly stats = new PlayerStats()) {
+  constructor(readonly camera: THREE.PerspectiveCamera, readonly element: HTMLElement, public world: CollisionWorld, readonly stats = new PlayerStats()) {
     camera.rotation.order = 'YXZ';
     const listen = <K extends keyof DocumentEventMap>(type: K, callback: (event: DocumentEventMap[K]) => void) => {
       document.addEventListener(type, callback);
       this.callbacks.push(() => document.removeEventListener(type, callback));
     };
     listen('keydown', event => {
-      if (!this.locked || !MOVE_KEYS.has(event.code)) return;
+      if (!this.locked || !this.inputEnabled || !(MOVE_KEYS.has(event.code)||(this.crouchEnabled&&['ControlLeft','ControlRight'].includes(event.code)))) return;
       event.preventDefault();
       this.keys.add(event.code);
       if (event.code === 'Space' && !event.repeat) this.jumpQueued = true;
     });
     listen('keyup', event => { this.keys.delete(event.code); });
     listen('mousemove', event => {
-      if (!this.locked) return;
+      if (!this.locked || !this.lookEnabled) return;
       this.yaw -= event.movementX * 0.0018;
       this.pitch = THREE.MathUtils.clamp(this.pitch - event.movementY * 0.0018, -1.42, 1.42);
     });
@@ -54,21 +60,31 @@ export class FPSController {
     this.sprinting = false;
   }
 
+  setMovementEnabled(enabled: boolean) {
+    this.movementEnabled = enabled; this.clearInput();
+  }
+
+  setControlLocked(locked: boolean) {
+    this.inputEnabled = this.lookEnabled = !locked; this.setMovementEnabled(!locked);
+  }
+
   update(dt: number) {
     if (!this.locked) { this.syncCamera(); return; }
+    if (!this.movementEnabled) { this.jumpQueued = false; this.sprinting = false; this.stats.updateStamina(dt, false); return; }
+    if(this.crouchEnabled){const crouch=this.keys.has('ControlLeft')||this.keys.has('ControlRight');if(crouch)this.body.height=.9;else if(this.world.canOccupy(this.body.position,this.body.radius,1.78))this.body.height=1.78;}
     const forward = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'));
     const right = Number(this.keys.has('KeyD')) - Number(this.keys.has('KeyA'));
     const norm = Math.hypot(forward, right) || 1;
     const moving = !!(forward || right);
-    const wantsSprint = moving && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+    const wantsSprint = this.sprintAllowed && this.body.height>1 && moving && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
     this.sprinting = this.stats.updateStamina(dt, wantsSprint);
-    const speed = this.sprinting ? 6.2 : 3.35;
+    const speed = (this.sprinting ? 6.2 : 3.35)*this.speedMultiplier*(this.body.height<1?.45:1);
     const tx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) / norm * speed;
     const tz = (-forward * Math.cos(this.yaw) - right * Math.sin(this.yaw)) / norm * speed;
     const damping = 1 - Math.exp(-(moving ? 13 : 17) * dt);
     this.velocity.x += (tx - this.velocity.x) * damping;
     this.velocity.z += (tz - this.velocity.z) * damping;
-    if (this.jumpQueued && this.body.grounded) { this.velocity.y = 5.5; this.body.grounded = false; }
+    if (this.jumpQueued && this.body.grounded && (!this.stats.actionCostsEnabled || this.stats.spendStamina(12))) { this.velocity.y = 5.5; this.body.grounded = false; }
     this.jumpQueued = false;
     this.velocity.y -= 17 * dt;
     const wasGrounded = this.body.grounded;
@@ -85,7 +101,7 @@ export class FPSController {
 
   private syncCamera() {
     const p = this.body.position;
-    this.camera.position.set(p.x, p.y + 1.64, p.z);
+    this.camera.position.set(p.x, p.y + (this.body.height<1?.72:1.64), p.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 

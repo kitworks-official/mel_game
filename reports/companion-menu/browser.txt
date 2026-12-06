@@ -1,0 +1,16 @@
+
+Running 5 tests using 1 worker
+
+[1/5] tests/browser/companion-behaviour.spec.js:4:1 › Druun stays idle near a moving player, follows from far away and lands a rare real-footage melee hit
+[2/5] tests/browser/floor-selection.spec.js:4:1 › Menu selects all three chapters directly; cancellation, clean state, audio and reload work
+[3/5] tests/browser/interface-polish.spec.js:9:1 › New menu: space crossing, forest save theme, pause map, settings, help and no in-game control strip
+[4/5] tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+tests/browser/interface-polish.spec.js:36:1 › Plant buffers and supported inspection props; companion hops use actual movement, stop at idle and never change saved ground height
+PRESENTATION RESULT {
+  count: 177,
+  heightRange: 0.0846738814091531,
+  moved: 4.255000000000052
+}
+
+[5/5] tests/browser/store-route.spec.js:8:1 › Accelerated full mission route, actual crowbar waves, courier recording completion, side rewards and manual cart/finale
+  5 passed (6.7m)

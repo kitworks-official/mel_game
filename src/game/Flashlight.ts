@@ -30,6 +30,9 @@ export class Flashlight {
     scene.add(this.light, this.light.target);
   }
 
+  attach(scene: THREE.Scene) { this.scene = scene; scene.add(this.light, this.light.target); this.light.shadow.needsUpdate = true; }
+  setEnabled(enabled: boolean) { if (this.enabled !== enabled) this.toggle(); }
+
   toggle() {
     this.enabled = !this.enabled; this.light.visible = this.enabled;
     if (this.enabled) this.light.shadow.needsUpdate = true;

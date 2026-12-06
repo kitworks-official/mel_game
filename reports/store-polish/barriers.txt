@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: Technical room entire outside perimeter resists entry at floor and jump heights before key
+ok 1 - Technical room entire outside perimeter resists entry at floor and jump heights before key
+  ---
+  duration_ms: 56.368081
+  type: 'test'
+  ...
+# Subtest: Technical roof prevents top drop; unlocked doorway admits real body while shoulders remain solid
+ok 2 - Technical roof prevents top drop; unlocked doorway admits real body while shoulders remain solid
+  ---
+  duration_ms: 25.110333
+  type: 'test'
+  ...
+# Subtest: Full 104m final partition has no floor, jumping, catwalk or outer-edge bypass before power
+ok 3 - Full 104m final partition has no floor, jumping, catwalk or outer-edge bypass before power
+  ---
+  duration_ms: 59.521422
+  type: 'test'
+  ...
+# Subtest: Powered final opening permits player, side shoulders still close lift vestibule
+ok 4 - Powered final opening permits player, side shoulders still close lift vestibule
+  ---
+  duration_ms: 1.383537
+  type: 'test'
+  ...
+# Subtest: Roller visible bounds and collision track every intermediate pose
+ok 5 - Roller visible bounds and collision track every intermediate pose
+  ---
+  duration_ms: 2.859493
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 812.094836

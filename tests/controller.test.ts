@@ -125,3 +125,33 @@ test('exhaustion limits the existing controller to walking, without replacing it
     assert.equal(s.controller.stats.stamina, before);
   } finally { s.dispose(); }
 });
+
+test('seated vehicle mode preserves mouse input but suspends walking/jumping/sprint drain', () => {
+  const s = setup();
+  try {
+    s.event('keydown', { code: 'KeyW' }); s.event('keydown', { code: 'Space', repeat: false });
+    s.controller.setMovementEnabled(false);
+    assert.equal(s.controller.keys.size, 0);
+    const before = { ...s.controller.body.position };
+    s.event('keydown', { code: 'KeyW' }); s.event('keydown', { code: 'ShiftLeft' });
+    s.event('mousemove', { movementX: 100, movementY: 0 }); s.tick(120);
+    assert.deepEqual(s.controller.body.position, before); assert.equal(s.controller.stats.stamina, 100);
+    assert.ok(s.controller.yaw < 0); assert.equal(s.controller.sprinting, false);
+    s.controller.setMovementEnabled(true); assert.equal(s.controller.keys.size, 0);
+    s.tick(1); assert.equal(s.controller.body.position.y, 0);
+  } finally { s.dispose(); }
+});
+
+test('cinematic control lock blocks mouse look, movement, jump and sprint, then reliably unlocks', () => {
+  const s = setup();
+  try {
+    s.controller.setControlLocked(true);
+    s.event('keydown', { code: 'KeyW' }); s.event('keydown', { code: 'ShiftLeft' }); s.event('keydown', { code: 'Space' });
+    s.event('mousemove', { movementX: 600, movementY: 300 }); s.tick(120);
+    assert.deepEqual(s.controller.body.position, { x: 0, y: 0, z: 0 });
+    assert.equal(s.controller.yaw, 0); assert.equal(s.controller.pitch, 0); assert.equal(s.controller.keys.size, 0);
+    assert.equal(s.controller.stats.stamina, 100);
+    s.controller.setControlLocked(false); s.event('keydown', { code: 'KeyW' }); s.event('mousemove', { movementX: 100, movementY: 0 }); s.tick();
+    assert.ok(s.controller.yaw < 0); assert.ok(s.controller.body.position.z < -2);
+  } finally { s.dispose(); }
+});

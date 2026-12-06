@@ -14,6 +14,7 @@ class Gain {
   disconnect() { this.disconnected = true; }
 }
 class Source {
+  playbackRate = { value: 1, setTargetAtTime(value: number) { this.value = value; } };
   buffer?: AudioBuffer; loop = false; started = 0; stopped = 0; disconnected = false;
   onended: (() => void) | null = null;
   connect(_target: unknown) {}
@@ -32,11 +33,11 @@ class Context {
   async resume() { this.resumes++; this.state = 'running'; }
   async close() { this.closed++; this.state = 'closed'; }
 }
-function setup(fetcher?: typeof fetch) {
+function setup(fetcher?: typeof fetch, extras: { engineStart?: string; engineRun?: string; door?: string; crowbar?: string; playerDamage?: string } = {}) {
   const context = new Context(); let creations = 0, requests = 0;
   const previousFetch = globalThis.fetch;
   globalThis.fetch = fetcher ?? (async () => { requests++; return new Response(new Uint8Array([1, 2, 3])); });
-  const manager = new AudioManager({ music: '/original-murino.wav', consume: '/original-phrase.wav' }, () => {
+  const manager = new AudioManager({ music: '/original-murino.wav', consume: '/original-phrase.wav', ...extras }, () => {
     creations++; return context as unknown as AudioContext;
   });
   return { manager, context, get creations() { return creations; }, get requests() { return requests; },
@@ -167,4 +168,71 @@ test('autoplay denial is reported and a later user-gesture retry recovers withou
     assert.equal(s.manager.status, 'ready'); assert.equal(s.context.sources.length, 1);
     assert.equal(s.requests, 2);
   } finally { s.dispose(); }
+});
+
+const vehicleAssets = { engineStart: '/start.wav', engineRun: '/motor.wav', door: '/door.wav' };
+
+test('original start and motor assets have distinct states: one start, one loop, and stop on ignition off', async () => {
+  const s = setup(undefined, vehicleAssets);
+  try {
+    s.manager.setActive(true); await s.manager.unlock(); assert.equal(s.requests, 5);
+    s.manager.setEngineState('starting'); s.manager.setEngineState('starting');
+    assert.equal(s.context.sources.length, 2); assert.equal(s.context.sources[1].loop, false);
+    s.manager.setEngineState('running');
+    for (let i = 0; i < 20; i++) s.manager.setEngineState('running', i / 20);
+    assert.equal(s.context.sources.length, 3); assert.equal(s.context.sources[2].loop, true);
+    assert.ok(s.context.sources[2].playbackRate.value > 1);
+    s.manager.setEngineState('off'); assert.equal(s.context.sources[2].stopped, 1);
+    assert.equal(s.context.gains[4].gain.value, 0);
+    assert.equal(s.context.sources[0].stopped, 0, 'music is unaffected by ignition');
+  } finally { s.dispose(); }
+});
+
+test('door one-shots refuse overlapping copies and do not duck or restart the music', async () => {
+  const s = setup(undefined, vehicleAssets);
+  try {
+    s.manager.setActive(true); await s.manager.unlock();
+    assert.equal(s.manager.playDoor(), true); assert.equal(s.manager.playDoor(), false); assert.equal(s.manager.doorBusy, true);
+    assert.equal(s.context.sources.length, 2); assert.equal(s.context.gains[1].gain.value, AUDIO_CONFIG.musicVolume);
+    s.context.sources[1].finish(); assert.equal(s.manager.doorBusy, false); assert.equal(s.manager.playDoor(), true);
+    assert.equal(s.context.sources[0].started, 1);
+  } finally { s.dispose(); }
+});
+
+test('engine volume is separate from SFX/music and voice playback retains smooth ducking', async () => {
+  const s = setup(undefined, vehicleAssets);
+  try {
+    s.manager.setActive(true); await s.manager.unlock();
+    s.manager.setSettings({ engineVolume: 0.6, effectsVolume: 0.2, musicVolume: 0.3 });
+    s.manager.setEngineState('running', 1);
+    assert.equal(s.context.gains[4].gain.value, 0.6); assert.equal(s.context.gains[2].gain.value, 0.2);
+    s.manager.playConsume();
+    assert.equal(s.context.gains[4].gain.value, 0.3); assert.equal(s.context.gains[1].gain.value, 0.3 * AUDIO_CONFIG.voiceDuck);
+    s.manager.setSettings({ muted: true }); assert.equal(s.context.gains[0].gain.value, 0);
+    s.manager.setActive(false); assert.equal(s.context.gains[4].gain.value, 0);
+  } finally { s.dispose(); }
+});
+
+test('campaign can suppress OST until chapter arrival without disabling door/voice effects or duplicating the loop', async () => {
+  const s = setup(undefined, { door: '/door.wav' });
+  try {
+    s.manager.setMusicEnabled(false); s.manager.setActive(true); await s.manager.unlock();
+    assert.equal(s.context.sources.length, 0); assert.equal(s.manager.playDoor(), true);
+    assert.equal(s.context.sources.length, 1); s.context.sources[0].finish();
+    s.manager.setMusicEnabled(true); assert.equal(s.context.sources.length, 2); assert.equal(s.context.sources[1].loop, true);
+    s.manager.setMusicEnabled(false); assert.equal(s.context.gains[1].gain.value, 0);
+    s.manager.setMusicEnabled(true); assert.equal(s.context.sources.length, 2);
+    assert.equal(s.manager.playConsume(), true); assert.equal(s.context.gains[1].gain.value, AUDIO_CONFIG.musicVolume * AUDIO_CONFIG.voiceDuck);
+  } finally { s.dispose(); }
+});
+
+test('combat one-shots use effects bus, refuse overlap and do not restart music', async()=>{
+ const s=setup(undefined,{crowbar:'/crowbar.wav',playerDamage:'/damage.wav'});
+ try{
+  s.manager.setActive(true);await s.manager.unlock();const music=s.context.sources.filter(x=>x.loop).length;
+  assert.equal(s.manager.playCombat('crowbar'),true);assert.equal(s.manager.playCombat('crowbar'),false);
+  assert.equal(s.manager.playCombat('playerDamage'),true);assert.equal(s.manager.playCombat('playerDamage'),false);
+  assert.equal(s.context.sources.filter(x=>x.loop).length,music);s.context.sources.at(-1)!.finish();assert.equal(s.manager.playCombat('playerDamage'),true);
+  s.manager.setActive(false);assert.equal(s.manager.playCombat('playerDamage'),false);
+ }finally{s.dispose();}
 });

@@ -15,57 +15,91 @@ function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderi
   return texture;
 }
 
-export function groundTexture(kind: 'asphalt' | 'grass' | 'concrete') {
-  const random = randomSeed(kind === 'grass' ? 8 : 42);
-  return canvasTexture(256, 256, ctx => {
-    ctx.fillStyle = kind === 'grass' ? '#626754' : kind === 'asphalt' ? '#555b5c' : '#92948e';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 15000; i++) {
-      const value = random() > 0.5 ? 255 : 0;
-      ctx.fillStyle = `rgba(${value},${value},${value},${random() * 0.09})`;
-      ctx.fillRect(random() * 256, random() * 256, 1 + random() * 2, kind === 'grass' ? random() * 6 : 1);
+export type GroundKind = 'asphalt' | 'grass' | 'concrete' | 'soil';
+
+/** Seamless periodic low-frequency wear plus fine aggregate; no external texture dependencies. */
+export function groundTexture(kind: GroundKind) {
+  const random = randomSeed(kind === 'grass' ? 8 : kind === 'soil' ? 21 : 42);
+  const size = 512;
+  return canvasTexture(size, size, ctx => {
+    const base = kind === 'grass' ? [94, 103, 77] : kind === 'soil' ? [100, 94, 75]
+      : kind === 'asphalt' ? [85, 93, 91] : [146, 150, 137];
+    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = x / size * Math.PI * 2, v = y / size * Math.PI * 2;
+      const wear = Math.sin(u + 0.6 * Math.sin(v * 2)) * 5 + Math.cos(v * 3 - u * 2) * 3 + Math.sin(u * 5 + v * 4) * 2;
+      const grain = (random() - 0.5) * (kind === 'asphalt' ? 35 : 23);
+      const i = (y * size + x) * 4;
+      for (let c = 0; c < 3; c++) image.data[i + c] = base[c] + wear + grain;
+      image.data[i + 3] = 255;
     }
+    ctx.putImageData(image, 0, 0);
     if (kind === 'concrete') {
-      ctx.strokeStyle = '#6b706d'; ctx.lineWidth = 1;
-      ctx.strokeRect(1, 1, 254, 254);
-      ctx.beginPath(); ctx.moveTo(0, 128); ctx.lineTo(256, 128); ctx.stroke();
+      // Slab joints tile at the same world scale on a 3m pad or a 280m sidewalk.
+      ctx.strokeStyle = 'rgba(57,67,60,.38)'; ctx.lineWidth = 2;
+      for (const p of [0, 256, 512]) { ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(193,198,181,.18)'; ctx.lineWidth = 2;
+      ctx.strokeRect(4, 4, 248, 248);
+    }
+    if (kind === 'grass' || kind === 'soil') {
+      for (let i = 0; i < 9000; i++) {
+        const x = random() * size, y = random() * size;
+        ctx.fillStyle = random() > 0.5 ? 'rgba(41,55,34,.26)' : 'rgba(167,157,110,.19)';
+        ctx.fillRect(x, y, 1 + random() * 2, kind === 'grass' ? 2 + random() * 5 : 1.4);
+      }
     } else if (kind === 'asphalt') {
-      ctx.strokeStyle = '#41484a'; ctx.lineWidth = 0.65;
-      for (let i = 0; i < 5; i++) {
-        let x = random() * 256, y = random() * 256;
-        ctx.beginPath(); ctx.moveTo(x, y);
-        for (let j = 0; j < 5; j++) { x += random() * 30 - 15; y += random() * 22; ctx.lineTo(x, y); }
-        ctx.stroke();
+      // Wrapped hairline crack network, kept sparse rather than a grid on every road.
+      for (let i = 0; i < 3; i++) {
+        const points = [[random() * size, random() * size]];
+        for (let j = 0; j < 7; j++) { const p = points[points.length - 1]; points.push([p[0] + random() * 35 - 16, p[1] + 9 + random() * 20]); }
+        for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+          ctx.strokeStyle = 'rgba(32,44,39,.5)'; ctx.lineWidth = 1.3; ctx.beginPath();
+          points.forEach(([x, y], index) => index ? ctx.lineTo(x + ox, y + oy) : ctx.moveTo(x + ox, y + oy)); ctx.stroke();
+        }
       }
     }
   });
 }
 
+/** Four-by-four modular panel atlas: worn, boarded, dark and dimly lit window states. */
 export function facadeTexture() {
   const random = randomSeed(13);
-  return canvasTexture(256, 256, ctx => {
-    ctx.fillStyle = '#a1a49f'; ctx.fillRect(0, 0, 256, 256);
-    // Weather-stained precast panels, seams and slightly recessed window frames.
-    for (let i = 0; i < 5000; i++) {
-      ctx.fillStyle = `rgba(36,42,43,${random() * 0.045})`;
-      ctx.fillRect(random() * 256, random() * 256, random() * 3 + 1, random() * 18);
+  return canvasTexture(1024, 1024, ctx => {
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+      ctx.save(); ctx.translate(col * 256, row * 256);
+      const shade = 142 + Math.floor(random() * 24);
+      ctx.fillStyle = `rgb(${shade},${shade + 5},${shade - 2})`; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1500; i++) {
+        ctx.fillStyle = `rgba(28,39,32,${random() * 0.08})`;
+        ctx.fillRect(random() * 256, random() * 256, 1 + random() * 3, 2 + random() * 25);
+      }
+      ctx.fillStyle = '#68746b'; ctx.fillRect(0, 0, 3, 256); ctx.fillRect(0, 253, 256, 3);
+      ctx.fillStyle = '#b0b5a5'; ctx.fillRect(4, 2, 1, 248);
+      ctx.fillStyle = '#5a685f'; ctx.fillRect(57, 42, 143, 164);
+      ctx.fillStyle = '#abb3a2'; ctx.fillRect(62, 46, 133, 154);
+      const state = (col + row * 3) % 6;
+      const gradient = ctx.createLinearGradient(68, 52, 188, 195);
+      gradient.addColorStop(0, state === 4 ? '#858565' : '#536a64');
+      gradient.addColorStop(1, state === 4 ? '#494e36' : '#1e332e');
+      ctx.fillStyle = gradient; ctx.fillRect(67, 51, 123, 144);
+      ctx.fillStyle = '#93a18f'; ctx.fillRect(126, 49, 5, 148); ctx.fillRect(65, 99, 128, 4);
+      ctx.fillStyle = '#b3bcaa'; ctx.fillRect(57, 200, 145, 5);
+      ctx.fillStyle = 'rgba(16,30,24,.2)'; ctx.fillRect(59, 206, 140, 12);
+      if (state === 2) {
+        ctx.fillStyle = '#726c53'; ctx.fillRect(65, 80, 128, 19); ctx.fillRect(65, 143, 128, 23);
+        ctx.strokeStyle = '#494e3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(70, 55); ctx.lineTo(185, 195); ctx.stroke();
+      }
+      if (state === 3) {
+        ctx.fillStyle = '#182e27'; ctx.fillRect(132, 105, 53, 85);
+        ctx.strokeStyle = '#839787'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(130, 103); ctx.lineTo(157, 138); ctx.lineTo(148, 168); ctx.stroke();
+      }
+      ctx.fillStyle = '#7d8877'; ctx.fillRect(211, 151, 27, 22);
+      ctx.strokeStyle = '#566653'; ctx.lineWidth = 1;
+      for (let y = 155; y < 171; y += 3) { ctx.beginPath(); ctx.moveTo(213, y); ctx.lineTo(235, y); ctx.stroke(); }
+      ctx.strokeStyle = '#6a7668'; ctx.lineWidth = 0.8; ctx.beginPath();
+      ctx.moveTo(28, 3); ctx.lineTo(33, 29); ctx.lineTo(25, 51); ctx.lineTo(30, 78); ctx.stroke();
+      ctx.restore();
     }
-    ctx.fillStyle = '#777e7b'; ctx.fillRect(0, 0, 2, 256); ctx.fillRect(0, 253, 256, 3);
-    ctx.fillStyle = '#b5b7af'; ctx.fillRect(3, 2, 1, 250);
-    ctx.fillStyle = '#6e7674'; ctx.fillRect(57, 42, 143, 164);
-    ctx.fillStyle = '#bac1b8'; ctx.fillRect(62, 46, 133, 154);
-    ctx.fillStyle = '#36474c'; ctx.fillRect(67, 51, 123, 144);
-    const gradient = ctx.createLinearGradient(67, 51, 190, 195);
-    gradient.addColorStop(0, '#607278'); gradient.addColorStop(0.6, '#394b51'); gradient.addColorStop(1, '#283a41');
-    ctx.fillStyle = gradient; ctx.fillRect(68, 52, 121, 142);
-    ctx.fillStyle = '#9baaa7'; ctx.fillRect(126, 49, 5, 148);
-    ctx.fillRect(65, 99, 128, 4);
-    ctx.fillStyle = '#c1c5ba'; ctx.fillRect(57, 200, 145, 5);
-    ctx.fillStyle = 'rgba(20,31,34,.13)'; ctx.fillRect(60, 206, 139, 7);
-    ctx.fillStyle = '#7a827d'; ctx.fillRect(212, 155, 24, 24);
-    ctx.fillStyle = '#acb2a7'; ctx.fillRect(210, 151, 28, 21);
-    ctx.strokeStyle = '#707b76'; ctx.lineWidth = 1;
-    for (let y = 155; y < 171; y += 3) { ctx.beginPath(); ctx.moveTo(213, y); ctx.lineTo(235, y); ctx.stroke(); }
   });
 }
 

@@ -1,7 +1,7 @@
-export const AUDIO_CONFIG = { musicVolume: 0.22, effectsVolume: 0.95, loopCrossfadeSeconds: 0.3, voiceDuck: 0.16, consumeGain: 6 };
+export const AUDIO_CONFIG = { musicVolume: 0.22, effectsVolume: 0.95, loopCrossfadeSeconds: 0.3, voiceDuck: 0.55, consumeGain: 6, engineVolume: 0.42 };
 export type AudioStatus = 'idle' | 'loading' | 'ready' | 'partial' | 'unavailable' | 'blocked';
-export interface AudioSettings { musicVolume: number; effectsVolume: number; muted: boolean }
-export interface AudioAssets { music: string | null; consume: string | null }
+export interface AudioSettings { musicVolume: number; effectsVolume: number; engineVolume: number; muted: boolean }
+export interface AudioAssets { music: string | null; consume: string | null; engineStart?: string; engineRun?: string; door?: string; crowbar?: string; playerDamage?: string }
 
 /** Overlap the recording's last/first 300 ms in memory; no file edits or silent timer gaps.
  * The new loop begins just after the overlap and ends at the same waveform position.
@@ -30,6 +30,13 @@ export class AudioManager {
   private musicGain?: GainNode;
   private effectsGain?: GainNode;
   private voiceGain?: GainNode;
+  private engineGain?: GainNode;
+  private extraBuffers = new Map<string, AudioBuffer>();
+  private engineSource?: AudioBufferSourceNode;
+  private engineStartSource?: AudioBufferSourceNode;
+  private doorSource?: AudioBufferSourceNode;
+  private engineState: 'off' | 'starting' | 'running' = 'off';
+  private engineLoad = 0;
   private musicBuffer?: AudioBuffer;
   private consumeBuffer?: AudioBuffer;
   private musicSource?: AudioBufferSourceNode;
@@ -37,15 +44,20 @@ export class AudioManager {
   private voicePending = false;
   private preparation?: Promise<void>;
   private active = false;
+  private musicEnabled = true;
+  private mediaSources: MediaElementAudioSourceNode[] = [];
   private autoplayBlocked = false;
   private disposed = false;
-  private settings: AudioSettings = { musicVolume: AUDIO_CONFIG.musicVolume, effectsVolume: AUDIO_CONFIG.effectsVolume, muted: false };
+  private settings: AudioSettings = { musicVolume: AUDIO_CONFIG.musicVolume, effectsVolume: AUDIO_CONFIG.effectsVolume, engineVolume: AUDIO_CONFIG.engineVolume, muted: false };
   status: AudioStatus = 'idle';
 
   constructor(private assets: AudioAssets, private createContext = () => new AudioContext()) {}
 
   get values(): AudioSettings { return { ...this.settings }; }
-  get voiceBusy() { return !!this.voiceSource || this.voicePending; }
+  get doorBusy() { return !!this.doorSource; }
+  private narrativeBusy = false;
+  setNarrating(active: boolean) { this.narrativeBusy = active; this.applyVolumes(); }
+  get voiceBusy() { return !!this.voiceSource || this.voicePending || this.narrativeBusy; }
 
   async unlock() {
     if (this.disposed) return;
@@ -58,6 +70,7 @@ export class AudioManager {
         // The supplied voice peaks at only ~0.075. A fixed gain makes it audible;
         // no trimming, filtering, resynthesis, or alteration of the original recording.
         this.voiceGain = context.createGain(); this.voiceGain.gain.value = AUDIO_CONFIG.consumeGain; this.voiceGain.connect(this.effectsGain);
+        this.engineGain = context.createGain(); this.engineGain.gain.value = 0; this.engineGain.connect(this.master);
         this.master.gain.value = this.settings.muted ? 0 : 1;
       }
       // resume() is invoked immediately, before fetching or awaiting anything, to retain activation.
@@ -67,8 +80,8 @@ export class AudioManager {
       this.autoplayBlocked = false;
       await this.preparation;
       if (!this.disposed) {
-        const loaded = Number(!!this.musicBuffer) + Number(!!this.consumeBuffer);
-        this.status = loaded === 2 ? 'ready' : loaded === 1 ? 'partial' : 'unavailable';
+        this.status = this.loadedStatus();
+        this.syncEngine();
         this.ensureMusic(); this.flushPendingVoice(); this.applyVolumes();
       }
     } catch {
@@ -84,13 +97,25 @@ export class AudioManager {
       if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
       return context.decodeAudioData(await response.arrayBuffer());
     };
-    const results = await Promise.allSettled([
+    const tasks = [
       load(this.assets.music).then(buffer => { if (!this.disposed) this.musicBuffer = createSeamlessLoop(context, buffer); }),
       load(this.assets.consume).then(buffer => { if (!this.disposed) this.consumeBuffer = buffer; }),
-    ]);
+    ];
+    for (const name of ['engineStart', 'engineRun', 'door', 'crowbar', 'playerDamage'] as const) {
+      const url = this.assets[name];
+      if (url) tasks.push(load(url).then(buffer => {
+        if (!this.disposed) this.extraBuffers.set(name, name === 'engineRun' ? createSeamlessLoop(context, buffer, 0.12) : buffer);
+      }));
+    }
+    await Promise.allSettled(tasks);
     if (this.disposed) return;
-    const loaded = results.filter(result => result.status === 'fulfilled').length;
-    if (!this.autoplayBlocked) this.status = loaded === 2 ? 'ready' : loaded === 1 ? 'partial' : 'unavailable';
+    if (!this.autoplayBlocked) this.status = this.loadedStatus();
+  }
+
+  private loadedStatus(): AudioStatus {
+    const count = Number(!!this.musicBuffer) + Number(!!this.consumeBuffer) + this.extraBuffers.size;
+    const expected = 2 + ['engineStart', 'engineRun', 'door', 'crowbar', 'playerDamage'].filter(name => this.assets[name as keyof AudioAssets]).length;
+    return count === expected ? 'ready' : count > 0 ? 'partial' : 'unavailable';
   }
 
   private abort = new AbortController();
@@ -102,7 +127,7 @@ export class AudioManager {
   }
 
   setSettings(settings: Partial<AudioSettings>) {
-    for (const key of ['musicVolume', 'effectsVolume'] as const) {
+    for (const key of ['musicVolume', 'effectsVolume', 'engineVolume'] as const) {
       const value = settings[key];
       if (value !== undefined && Number.isFinite(value)) this.settings[key] = Math.max(0, Math.min(1, value));
     }
@@ -110,8 +135,16 @@ export class AudioManager {
     this.applyVolumes();
   }
 
+  setMusicEnabled(enabled: boolean) { this.musicEnabled = enabled; this.ensureMusic(); this.applyVolumes(); }
+  connectMedia(element: HTMLMediaElement, volume = 1) {
+    if (!this.context || !this.effectsGain) throw new Error('Unlock audio before attaching video');
+    const source = this.context.createMediaElementSource(element), gain = this.context.createGain();
+    gain.gain.value = volume; source.connect(gain); gain.connect(this.effectsGain); this.mediaSources.push(source);
+    return () => { source.disconnect(); gain.disconnect(); this.mediaSources = this.mediaSources.filter(s => s !== source); };
+  }
+
   private ensureMusic() {
-    if (this.disposed || !this.active || !this.context || !this.musicBuffer || this.musicSource) return;
+    if (this.disposed || !this.active || !this.musicEnabled || !this.context || !this.musicBuffer || this.musicSource) return;
     const source = this.context.createBufferSource();
     source.buffer = this.musicBuffer; source.loop = true; source.connect(this.musicGain!);
     source.start(); this.musicSource = source;
@@ -137,6 +170,78 @@ export class AudioManager {
     return true;
   }
 
+  private combatSources=new Map<string,AudioBufferSourceNode>();
+  private resting=false;
+  setResting(resting:boolean){if(this.resting===resting)return;this.resting=resting;this.applyVolumes();}
+  /** Original one-shots, independent from music/voice; one live source per category. */
+  /** Short non-vocal diegetic effects on the existing effects bus (no second audio context). */
+  playLabEffect(type:string,distance=0){
+    if(this.disposed||!this.active||!this.context||!this.effectsGain||this.autoplayBlocked||distance>28)return;
+    const ctx=this.context,osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+    const spec:Record<string,[number,number,number,OscillatorType]>={hum:[43,42,1.5,'sine'],vent:[185,38,.7,'sawtooth'],warn:[680,310,.45,'triangle'],roar:[82,24,1,'sawtooth'],plasma:[440,90,.17,'sawtooth'],charged:[130,35,.55,'sawtooth'],hit:[230,45,.15,'triangle'],bite:[270,55,.15,'sawtooth'],jump:[90,220,.25,'triangle'],spit:[480,120,.3,'sawtooth'],valve:[210,55,.5,'triangle'],charge:[300,600,.3,'sine'],engine:[38,90,1.2,'sawtooth'],laser:[880,70,.32,'sawtooth'],impact:[130,20,.8,'sawtooth'],alarm:[510,490,.4,'square']};
+    const [from,to,duration,kind]=spec[type]??spec.hit;osc.type=kind;osc.frequency.setValueAtTime(from,t);osc.frequency.exponentialRampToValueAtTime(to,t+duration);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime((type==='hum'?.016:.045)*Math.max(0,1-distance/30)*(this.voiceBusy?.35:1),t+.015);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain).connect(this.effectsGain);osc.start(t);osc.stop(t+duration+.02);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }
+
+  playCombat(name:'crowbar'|'playerDamage'){
+    const buffer=this.extraBuffers.get(name);
+    if(this.disposed||!this.active||!this.context||!buffer||this.autoplayBlocked||this.combatSources.has(name))return false;
+    const source=this.context.createBufferSource(),gain=this.context.createGain();source.buffer=buffer;
+    gain.gain.value=name==='crowbar'?.6:.55;source.connect(gain);gain.connect(this.effectsGain!);this.combatSources.set(name,source);
+    source.onended=()=>{source.disconnect();gain.disconnect();if(this.combatSources.get(name)===source)this.combatSources.delete(name);};source.start();return true;
+  }
+
+  playDoor(): boolean {
+    const buffer = this.extraBuffers.get('door');
+    if (this.disposed || !this.active || !this.context || !buffer || this.doorSource || this.autoplayBlocked) return false;
+    const source = this.context.createBufferSource(); source.buffer = buffer; source.connect(this.effectsGain!);
+    this.doorSource = source;
+    source.onended = () => { source.disconnect(); if (this.doorSource === source) this.doorSource = undefined; };
+    source.start(); return true;
+  }
+
+  /** Engine state is owned by BusPhysics. Repeated acceleration/mix updates never restart it. */
+  setEngineState(state: 'off' | 'starting' | 'running', load = 0) {
+    this.engineLoad = Math.max(0, Math.min(1, load));
+    if (state !== this.engineState) {
+      this.engineState = state;
+      this.syncEngine();
+    }
+    this.mixEngine();
+  }
+
+  private syncEngine() {
+    if (this.disposed || !this.context) return;
+    if (this.engineState === 'off') {
+      // Fade before stopping, rather than snapping the live waveform to zero.
+      this.ramp(this.engineGain, 0, 0.12);
+      for (const source of [this.engineSource, this.engineStartSource]) if (source) {
+        source.onended = () => source.disconnect(); source.stop(this.context.currentTime + 0.14);
+      }
+      this.engineSource = this.engineStartSource = undefined;
+      return;
+    }
+    if (this.engineState === 'starting' && !this.engineStartSource) {
+      const buffer = this.extraBuffers.get('engineStart');
+      if (!buffer) return;
+      const source = this.context.createBufferSource(); source.buffer = buffer; source.connect(this.engineGain!);
+      source.onended = () => source.disconnect(); source.start(); this.engineStartSource = source;
+    }
+    if (this.engineState === 'running' && !this.engineSource) {
+      const buffer = this.extraBuffers.get('engineRun');
+      if (!buffer) return;
+      const source = this.context.createBufferSource(); source.buffer = buffer; source.loop = true; source.connect(this.engineGain!);
+      source.start(); this.engineSource = source;
+    }
+    this.mixEngine();
+  }
+
+  private mixEngine() {
+    const factor = this.engineState === 'off' || !this.active ? 0 : this.engineState === 'starting' ? 0.8 : 0.55 + this.engineLoad * 0.45;
+    this.ramp(this.engineGain, this.settings.engineVolume * factor * (this.voiceBusy ? 0.5 : 1), 0.12);
+    if (this.engineSource && this.context) this.engineSource.playbackRate.setTargetAtTime(0.92 + this.engineLoad * 0.23, this.context.currentTime, 0.2);
+  }
+
   private flushPendingVoice() {
     if (!this.voicePending) return;
     if (this.status !== 'loading' && !this.consumeBuffer) { this.voicePending = false; return; }
@@ -154,20 +259,24 @@ export class AudioManager {
   private applyVolumes() {
     this.ramp(this.master, this.settings.muted ? 0 : 1, 0.08);
     this.ramp(this.effectsGain, this.settings.effectsVolume, 0.06);
+    this.mixEngine();
     const duck = this.voiceBusy ? AUDIO_CONFIG.voiceDuck : 1;
-    this.ramp(this.musicGain, this.active ? this.settings.musicVolume * duck : 0, this.voiceBusy ? 0.08 : 0.7);
+    this.ramp(this.musicGain, this.active && this.musicEnabled ? this.settings.musicVolume * duck * (this.resting ? .55 : 1) : 0, this.voiceBusy ? 0.08 : 0.7);
   }
 
   dispose() {
     if (this.disposed) return;
     this.disposed = true; this.abort.abort();
-    for (const source of [this.musicSource, this.voiceSource]) {
+    for (const source of [this.musicSource, this.voiceSource, this.doorSource, this.engineSource, this.engineStartSource]) {
       if (!source) continue;
       source.onended = null; source.stop(); source.disconnect();
     }
+    for(const source of this.combatSources.values()){source.stop();}this.combatSources.clear();
     this.musicSource = this.voiceSource = undefined; this.voicePending = false;
-    this.musicBuffer = this.consumeBuffer = undefined;
-    this.musicGain?.disconnect(); this.voiceGain?.disconnect(); this.effectsGain?.disconnect(); this.master?.disconnect();
+    this.musicBuffer = this.consumeBuffer = undefined; this.extraBuffers.clear();
+    this.engineSource = this.engineStartSource = this.doorSource = undefined;
+    this.mediaSources.forEach(source => source.disconnect()); this.mediaSources = [];
+    this.musicGain?.disconnect(); this.engineGain?.disconnect(); this.voiceGain?.disconnect(); this.effectsGain?.disconnect(); this.master?.disconnect();
     if (this.context && this.context.state !== 'closed') void this.context.close().catch(() => {});
   }
 }

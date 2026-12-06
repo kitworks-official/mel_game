@@ -2,6 +2,25 @@ import * as THREE from 'three';
 import type { FPSController } from './FPSController';
 import { randomSeed } from './textures';
 
+const fogMaterials = new WeakSet<THREE.Material>();
+/** Radial fog must measure interpolated view POSITION per fragment, not interpolate vertex lengths.
+ * Interpolating corner distances made giant ground faces fog-colored even under the player. */
+export function configureRadialFog(material: THREE.Material) {
+  if (!('fog' in material) || !material.fog || fogMaterials.has(material)) return;
+  fogMaterials.add(material);
+  const previous = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    const varying = '\n#ifdef USE_FOG\nvarying vec3 vMurinoFogPosition;\n#endif';
+    shader.vertexShader = shader.vertexShader.replace('#include <fog_pars_vertex>', '#include <fog_pars_vertex>' + varying)
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\n vMurinoFogPosition = mvPosition.xyz;\n#endif');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>' + varying)
+      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replaceAll('vFogDepth', 'length(vMurinoFogPosition)'));
+  };
+  material.customProgramCacheKey = () => `${key}/murino-radial-fog-v2`;
+  material.needsUpdate = true;
+}
+
 export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const fogColor = new THREE.Color('#35433e');
   scene.background = fogColor;
@@ -28,8 +47,9 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
 
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
+  // Fog is mixed in output color space, so the sky must bypass tone mapping to match it.
   const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-  gradient.addColorStop(0, '#202e2c'); gradient.addColorStop(0.5, '#35433e'); gradient.addColorStop(1, '#424e43');
+  gradient.addColorStop(0, '#35433e'); gradient.addColorStop(0.5, '#35433e'); gradient.addColorStop(1, '#35433e');
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
   const clouds = document.createElement('canvas'); clouds.width = 1024; clouds.height = 512;
   const cloudCtx = clouds.getContext('2d')!;
@@ -39,7 +59,7 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
     // Wrap across the UV seam; fade to a uniform color at the dome's poles.
     for (const offset of [-1024, 0, 1024]) {
       const cloud = cloudCtx.createRadialGradient(x + offset, y, 0, x + offset, y, radius);
-      cloud.addColorStop(0, 'rgba(145,164,148,0.04)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
+      cloud.addColorStop(0, 'rgba(145,164,148,0.008)'); cloud.addColorStop(1, 'rgba(212,218,210,0)');
       cloudCtx.fillStyle = cloud; cloudCtx.fillRect(0, 0, 1024, 512);
     }
   }
@@ -50,8 +70,23 @@ export function addAtmosphere(scene: THREE.Scene, renderer: THREE.WebGLRenderer)
   cloudCtx.fillStyle = mask; cloudCtx.fillRect(0, 0, 1024, 512);
   ctx.drawImage(clouds, 0, 0);
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false }));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 16), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
   scene.add(sky);
+  let regionX = Infinity, regionZ = Infinity;
+  return {
+    update(position: THREE.Vector3) {
+      sky.position.copy(position);
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) for (const material of Array.isArray(object.material) ? object.material : [object.material]) configureRadialFog(material);
+      });
+      const x = Math.round(position.x / 32) * 32, z = Math.round(position.z / 32) * 32;
+      if (x !== regionX || z !== regionZ) {
+        regionX = x; regionZ = z;
+        sun.target.position.set(x, 0, z - 3); sun.position.set(x - 24, 52, z + 20);
+        sun.shadow.needsUpdate = true;
+      }
+    },
+  };
 }
 
 /** Camera-only effects never alter the collision body's position or aim. */
