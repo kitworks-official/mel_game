@@ -1,3 +1,4 @@
+import { poseFogoinator, FOGOINATOR_VIEW_SCALE } from "./LabWeaponPose";
 import { spiderBodyPoint } from "./LabSpiderVisuals";
 import { polishLabRooms, labReflectionEnvironment } from "./LabVisualPolish";
 import { LabGuidance, LAB_BRIEF, labInstruction } from "./LabGuidance";
@@ -331,7 +332,7 @@ export class LabScene {
     this.displayGun.scale.setScalar(0.72);
     this.scene.add(this.displayGun);
     this.gun = m.fogoinator();
-    this.gun.scale.setScalar(0.3);
+    this.gun.scale.setScalar(FOGOINATOR_VIEW_SCALE);
     this.gun.traverse((o) => {
       if (o instanceof THREE.Mesh && o.name === "Плазменное кольцо")
         o.material = (o.material as THREE.Material).clone();
@@ -1574,16 +1575,7 @@ export class LabScene {
       }
     }
     // Place the instrument at this frame's camera pose before reading its real emitter socket.
-    this.gun.position
-      .copy(camera.position)
-      .add(
-        new THREE.Vector3(0.32, -0.23, -1.05 + this.weaponKick).applyQuaternion(
-          camera.quaternion,
-        ),
-      );
-    this.gun.quaternion.copy(camera.quaternion);
-    this.gun.rotateY(0.68);
-    this.gun.updateMatrixWorld(true);
+    poseFogoinator(this.gun, camera, this.weaponKick);
     const muzzle = this.gun
       .getObjectByName("Plasma muzzle")!
       .getWorldPosition(new THREE.Vector3());
@@ -2064,19 +2056,16 @@ export class LabScene {
     ] as const) {
       mesh.visible =
         s.stage === "ground" && !this.cinematic && s.tool === tool && !nearWall;
-      mesh.position
-        .copy(camera.position)
-        .add(
-          new THREE.Vector3(
-            tool === "plasma" ? 0.32 : 0.38,
-            (tool === "plasma" ? -0.23 : -0.32) -
-              Math.sin((Math.min(1, this.switchDip / 0.22) * Math.PI) / 2) *
-                0.24,
-            (tool === "plasma" ? -1.05 : -0.75) + this.weaponKick,
-          ).applyQuaternion(camera.quaternion),
+      const dip = Math.sin((Math.min(1, this.switchDip / 0.22) * Math.PI) / 2) * 0.24;
+      if (tool === "plasma") {
+        poseFogoinator(mesh, camera, this.weaponKick, dip);
+      } else {
+        mesh.position.copy(camera.position).add(
+          new THREE.Vector3(0.38, -0.32 - dip, -0.75 + this.weaponKick)
+            .applyQuaternion(camera.quaternion),
         );
-      mesh.quaternion.copy(camera.quaternion);
-      if (tool === "plasma") mesh.rotateY(0.68);
+        mesh.quaternion.copy(camera.quaternion);
+      }
       if (tool === "crowbar") mesh.rotateZ(-0.4 - this.weaponKick * 2);
     }
     const sled = this.gun.getObjectByName("Cartridge sled");
