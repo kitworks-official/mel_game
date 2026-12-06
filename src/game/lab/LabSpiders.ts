@@ -229,7 +229,7 @@ export class LabSpiders {
       if (
         e.hp > 0 &&
         far &&
-        !["dormant", "queued", "sleep", "hibernate"].includes(e.mode)
+        !["dormant", "queued", "sleep", "hibernate", "emerge"].includes(e.mode)
       )
         e.mode = "hibernate";
     }
@@ -251,7 +251,7 @@ export class LabSpiders {
       }
       if (e.mode === "queued" && n < 12) {
         e.mode = "emerge";
-        e.time = 1.4 + (n % 3) * 0.3;
+        e.time = 2 + (n % 3) * 0.18;
         this.sound("vent", e.x, e.z);
         n++;
       }
@@ -262,6 +262,21 @@ export class LabSpiders {
         e.mode === "hibernate"
       )
         continue;
+      // Older checkpoints could wake halfway out of a vent as "chase". Resume the
+      // same physical emergence at its saved position instead of leaving it inside the duct.
+      if (
+        e.kind !== "guardian" &&
+        e.mode === "chase" &&
+        e.y > 0.01 &&
+        Math.hypot(e.x - e.origin[0], e.z - e.origin[1]) < 0.8
+      ) {
+        e.mode = "emerge";
+        e.time = THREE.MathUtils.clamp(
+          (1 - (e.z - e.origin[1]) / 1.4) * 2,
+          0.1,
+          2,
+        );
+      }
       const stats = SPIDER_STATS[e.kind],
         dist = Math.hypot(e.x - player.x, e.z - player.z),
         los = this.world.hasLineOfSight(
@@ -270,8 +285,12 @@ export class LabSpiders {
         );
       e.time -= dt;
       if (e.mode === "emerge") {
-        e.y = 0.1 + Math.sin(Math.max(0, e.time) * 4) * 0.05;
-        e.z = e.origin[1] + (1 - Math.max(0, e.time) / 2) * 1.4;
+        const progress = THREE.MathUtils.clamp(1 - e.time / 2, 0, 1);
+        // Crawl out of the raised plenum, then drop onto the same clear landing
+        // footprint used by existing saves/waves. Do not spawn at floor level.
+        e.x = e.origin[0];
+        e.y = 2.2 * (1 - progress * progress);
+        e.z = e.origin[1] + progress * 1.4;
         if (e.time <= 0) {
           e.y = 0;
           e.mode = "chase";

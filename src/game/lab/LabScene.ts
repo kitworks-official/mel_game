@@ -1483,6 +1483,18 @@ export class LabScene {
         enemy = e;
       }
     }
+    // Training plates are real surfaces too: stop the visual impulse on their mesh,
+    // rather than drawing a hit floating at the wall behind the exercise.
+    const plateHit = new THREE.Raycaster(
+      camera.position,
+      dir,
+      0,
+      closest,
+    ).intersectObjects([this.autoTarget, this.chargeTarget], true)[0];
+    if (plateHit) {
+      closest = plateHit.distance;
+      enemy = undefined;
+    }
     const point = camera.position.clone().addScaledVector(dir, closest);
     let impactKind: PlasmaImpact = enemy
       ? enemy.kind === "guardian"
@@ -1680,6 +1692,12 @@ export class LabScene {
       dt || 1,
     );
     this.displayGun.visible = !h("plasma");
+    (this.autoTarget.children[0] as THREE.Mesh).material = h("target-auto")
+      ? this.materials.green
+      : this.materials.cyan;
+    (this.chargeTarget.children[0] as THREE.Mesh).material = h("target-charge")
+      ? this.materials.green
+      : this.materials.amber;
     this.stationCell.visible = s.stationSlot >= 0;
     this.pumpLights.forEach(
       (l, i) =>

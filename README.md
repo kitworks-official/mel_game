@@ -2,6 +2,23 @@
 
 First-person React/TypeScript/Three.js campaign: **Interseasonal Train → crashed apartment / Druun introduction → Forest Burmaldy → freight-elevator departure**. Task 09 extends the existing implementation with a permanent scripted companion, the first separate Murino location, hammam/resource quest, crowbar combat and persistent optional exploration. The original residential district, three-floor interiors, bus and old save route are retained; **Murino campaign locations are not physical apartment floors or seasons**. No next location has been invented. The historical iteration reports below describe their original scope. The latest functional changes and explicit acceptance limits are in [TASK13_REPORT.md](TASK13_REPORT.md). Silent companion walking, original-aspect footage, 2D mushroom billboards and gradual rest supersede the old Task 09 descriptions.
 
+## Current campaign: Научный комплекс
+
+The third floor includes its twelve main missions, four optional objectives, ship preparation,
+Courier boarding, launch, turret battle and chapter ending. It can be entered from the completed
+store floor or **Выбор этажа → Научный комплекс**.
+
+The visual/gameplay polish replaces the spider rigs, handless Fogoinator and shuttle models;
+adds pooled plasma effects, physical drain controls and destructible core protection;
+and integrates mouse-wheel weapon selection with the existing equipment/save/HUD systems.
+Ventilation is ceiling-suspended with physical emergence; shared walls and doorway lintels
+are built from a single tested visual/collision boundary plan.
+**Wheel up/down** cycles acquired tools; **3 / 9 / 0** still select crowbar/saw/plasma.
+See [third-floor implementation](reports/lab/REPORT.md) and
+[visual and gameplay polish / validation](reports/lab/POLISH.md).
+
+The dated reports below are historical milestones, not the current test totals or scope.
+
 ## Run
 
 Requires **Node.js 20.19+ or 22.12+** and npm. The lockfile is included.

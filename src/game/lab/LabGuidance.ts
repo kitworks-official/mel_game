@@ -71,7 +71,16 @@ export class LabGuidance {
       this.text = "";
       return;
     }
+    const zone =
+      p.x < -10 && p.z < -82 && p.z > -103
+        ? "a"
+        : p.x < -10 && p.z < -110 && p.z > -131
+          ? "c"
+          : p.x > 10 && p.z < -94 && p.z > -113
+            ? "b"
+            : "route";
     const signature = [
+      zone,
       s.flags.slice().sort().join("|"),
       s.cores.join(""),
       s.installed.join(""),

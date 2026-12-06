@@ -209,14 +209,43 @@ export class LabModels {
     this.cyl(c, 0, 2.6, 0, 0.1, 0.25, this.m.amber);
     return c;
   }
-  vent(g: THREE.Object3D, x: number, z: number) {
+  vent(g: THREE.Object3D, x: number, z: number, ceiling = 4.4) {
     const c = new THREE.Group();
     c.position.set(x, 0, z);
     g.add(c);
-    this.box(c, 0, 0.45, 0, 1.6, 0.9, 0.65, this.m.dark);
-    for (let i = 0; i < 6; i++)
-      this.box(c, -0.66 + i * 0.26, 0.45, 0.34, 0.07, 0.8, 0.04);
-    this.label(c, "ВЕНТИЛЯЦИЯ", 0, 1.05, 0.35, 1.6, 0.25);
+    // Suspended return-air plenum, physically joined to the ceiling, not a box
+    // sitting on the floor. The open lower throat is also the spider exit.
+    this.box(c, 0, 2.6, -0.24, 1.6, 0.9, 0.17, this.m.dark);
+    for (const side of [-1, 1]) {
+      this.box(c, side * 0.75, 2.6, 0, 0.1, 0.9, 0.65, this.m.steel);
+      this.box(c, 0, 2.6 + side * 0.4, 0, 1.6, 0.1, 0.65, this.m.steel);
+      this.box(
+        c,
+        side * 0.62,
+        (3.05 + ceiling) / 2,
+        0,
+        0.045,
+        ceiling - 3.05,
+        0.045,
+        this.m.brass,
+      );
+    }
+    this.box(
+      c,
+      0,
+      (3.05 + ceiling) / 2,
+      0,
+      0.9,
+      ceiling - 3.05,
+      0.58,
+      this.m.steel,
+    );
+    for (let y = 3.15; y < ceiling; y += 0.55)
+      this.box(c, 0, y, 0, 1, 0.06, 0.66, this.m.dark);
+    for (let i = 0; i < 5; i++)
+      this.box(c, 0, 2.3 + i * 0.14, 0.34, 1.38, 0.035, 0.07, this.m.steel);
+    this.label(c, "ВЕНТИЛЯЦИЯ", 0, 3.17, 0.35, 1.6, 0.25);
+    this.box(c, 0.65, 3.03, 0.35, 0.1, 0.04, 0.025, this.m.amber);
     return c;
   }
   core(index: number) {

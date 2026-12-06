@@ -80,6 +80,59 @@ export const VENTS: Record<string, [number, number]> = {
   hangarL: [-19, -187],
   hangarR: [19, -187],
 };
+export const labRoomHeight = (id: string) =>
+  id === "hangar" ? 9 : id === "arena" ? 6 : id === "vent" ? 1.05 : 4.4;
+export interface LabWallUnit {
+  x: number;
+  z: number;
+  axis: "x" | "z";
+  bottom: number;
+  top: number;
+  room: string;
+}
+/** One owner per floor cell, one partition per shared edge. A low duct must never
+ * determine the height of the adjoining laboratory wall. Portals retain lintels. */
+export function labWallUnits(): LabWallUnit[] {
+  const at = (x: number, z: number) =>
+    LAB_ROOMS.find(
+      (r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d,
+    );
+  const result: LabWallUnit[] = [];
+  for (const r of LAB_ROOMS)
+    for (let x = r.x; x < r.x + r.w; x++)
+      for (let z = r.z; z < r.z + r.d; z++) {
+        if (at(x + 0.5, z + 0.5) !== r) continue;
+        for (const [dx, dz] of [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ]) {
+          const n = at(x + 0.5 + dx, z + 0.5 + dz);
+          if (n === r || (n && LAB_ROOMS.indexOf(n) < LAB_ROOMS.indexOf(r)))
+            continue;
+          const px = x + 0.5 + dx * 0.5,
+            pz = z + 0.5 + dz * 0.5;
+          const portal =
+            n && PORTALS.find((p) => Math.hypot(p.x - px, p.z - pz) < p.r);
+          const bottom = portal ? (portal.x === -30 ? 1.05 : 3.2) : 0;
+          const top = Math.max(
+            labRoomHeight(r.id),
+            n ? labRoomHeight(n.id) : 0,
+          );
+          if (top > bottom)
+            result.push({
+              x: px,
+              z: pz,
+              axis: dx ? "z" : "x",
+              bottom,
+              top,
+              room: r.id,
+            });
+        }
+      }
+  return result;
+}
 export interface LabDoor {
   mesh: THREE.Group;
   collider: Collider;
@@ -112,10 +165,7 @@ export function createLabLayout(
     groups.set(r.id, g);
     staticRoot.add(g);
   }
-  const at = (x: number, z: number) =>
-    LAB_ROOMS.find(
-      (r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d,
-    );
+  const wallUnits = labWallUnits();
   const box = (
     g: THREE.Object3D,
     x: number,
@@ -133,14 +183,7 @@ export function createLabLayout(
   };
   for (const r of LAB_ROOMS) {
     const g = groups.get(r.id)!,
-      height =
-        r.id === "hangar"
-          ? 9
-          : r.id === "arena"
-            ? 6
-            : r.id === "vent"
-              ? 1.05
-              : 4.4;
+      height = labRoomHeight(r.id);
     box(
       g,
       r.x + r.w / 2,
@@ -176,35 +219,20 @@ export function createLabLayout(
         M.dark,
         true,
       );
-    // Compute union boundaries and real partitions; consolidate contiguous collinear wall units.
-    const lines = new Map<
-      string,
-      { x: number; z: number; axis: "x" | "z"; len: number }[]
-    >();
-    for (let x = r.x; x < r.x + r.w; x++)
-      for (let z = r.z; z < r.z + r.d; z++)
-        for (const [dx, dz] of [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-        ]) {
-          const n = at(x + 0.5 + dx, z + 0.5 + dz);
-          if (
-            n?.id === r.id ||
-            (n && LAB_ROOMS.indexOf(n) < LAB_ROOMS.indexOf(r))
-          )
-            continue;
-          const px = x + 0.5 + dx * 0.5,
-            pz = z + 0.5 + dz * 0.5;
-          if (n && PORTALS.some((p) => Math.hypot(p.x - px, p.z - pz) < p.r))
-            continue;
-          const axis = dx ? "z" : "x",
-            key = axis + ":" + (dx ? px : pz);
-          const list = lines.get(key) ?? [];
-          list.push({ x: px, z: pz, axis, len: 1 });
-          lines.set(key, list);
-        }
+    // Merge only units with identical vertical extents: solid walls and doorway
+    // lintels cannot accidentally erase one another or leave ceiling-height holes.
+    const lines = new Map<string, LabWallUnit[]>();
+    for (const unit of wallUnits.filter((u) => u.room === r.id)) {
+      const key = [
+        unit.axis,
+        unit.axis === "z" ? unit.x : unit.z,
+        unit.bottom,
+        unit.top,
+      ].join(":");
+      const list = lines.get(key) ?? [];
+      list.push(unit);
+      lines.set(key, list);
+    }
     for (const units of lines.values()) {
       units.sort((a, b) => (units[0].axis === "x" ? a.x - b.x : a.z - b.z));
       let i = 0;
@@ -223,10 +251,10 @@ export function createLabLayout(
         box(
           g,
           cx,
-          height / 2,
+          (first.top + first.bottom) / 2,
           cz,
           first.axis === "x" ? len : 0.24,
-          height,
+          first.top - first.bottom,
           first.axis === "z" ? len : 0.24,
           M.wall,
           true,
@@ -234,7 +262,7 @@ export function createLabLayout(
         box(
           g,
           cx,
-          0.25,
+          first.bottom === 0 ? 0.25 : first.bottom + 0.08,
           cz,
           first.axis === "x" ? len + 0.01 : 0.29,
           0.22,
@@ -244,7 +272,7 @@ export function createLabLayout(
         box(
           g,
           cx,
-          2.5,
+          Math.max(2.5, first.bottom + 0.3),
           cz,
           first.axis === "x" ? len + 0.01 : 0.28,
           0.12,
@@ -367,8 +395,22 @@ export function createLabLayout(
     }
   }
   for (const [id, [x, z]] of Object.entries(VENTS)) {
-    m.vent(staticRoot, x, z);
-    world.addBox(x, 0.45, z, 1.6, 0.9, 0.65, "Вентиляционный канал " + id);
+    const room = LAB_ROOMS.find(
+      (r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d,
+    )!;
+    const ceiling = labRoomHeight(room.id);
+    const vent = m.vent(staticRoot, x, z, ceiling);
+    vent.name = "Потолочный воздуховод / " + id;
+    world.addBox(x, 2.6, z, 1.6, 0.9, 0.65, "Вентиляционный канал " + id);
+    world.addBox(
+      x,
+      (3.05 + ceiling) / 2,
+      z,
+      0.9,
+      ceiling - 3.05,
+      0.58,
+      "Стояк вентиляции " + id,
+    );
   }
   // Pipe manifolds and electrical equipment: no random blocking clutter.
   for (const [id, x, z] of [
@@ -528,7 +570,13 @@ export function createLabLayout(
   web("insect-2", 17.5, -81, 11);
   web("secret", -18, -121, 4);
   for (const side of [-1, 1])
-    box(staticRoot, -18 + side * 3, 1.5, -121, 2, 3, 0.2, M.wall, true);
+    box(staticRoot, -18 + side * 3, 2.2, -121, 2, 4.4, 0.2, M.wall, true);
+  // This quarantine screen is a real ceiling-supported partition, not two
+  // unfinished three-metre wall stubs floating below the laboratory ceiling.
+  box(staticRoot, -18, 3.9, -121, 4, 1, 0.2, M.wall, true);
+  for (const x of [-22, -20, -16, -14])
+    box(staticRoot, x, 2.2, -121, 0.09, 4.4, 0.25, M.steel);
+  box(staticRoot, -18, 3.4, -121, 4, 0.09, 0.27, M.steel);
   // Biological traces and suspended cocoons are visibly attached by threads.
   for (const [x, z, s] of [
     [27, -65, 0.5],

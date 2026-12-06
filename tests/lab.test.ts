@@ -273,3 +273,53 @@ test("guardian ceiling pose and combat aim share a continuous six-metre arena en
   e.mode = "exposed";
   assert.equal(spiderBodyPoint(e).y, before);
 });
+
+test("lab partitions cover every owned boundary, preserve doorway lintels and keep tall walls next to the crawl duct", async () => {
+  const { LAB_ROOMS, PORTALS, labWallUnits, labRoomHeight } =
+    await import("../src/game/lab/LabLayout");
+  const units = labWallUnits(),
+    at = (x: number, z: number) =>
+      LAB_ROOMS.find(
+        (r) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d,
+      );
+  const keys = units.map((u) => `${u.axis}:${u.x}:${u.z}`);
+  assert.equal(
+    new Set(keys).size,
+    keys.length,
+    "No duplicate/overlapping wall units",
+  );
+  for (const r of LAB_ROOMS)
+    for (let x = r.x; x < r.x + r.w; x++)
+      for (let z = r.z; z < r.z + r.d; z++) {
+        if (at(x + 0.5, z + 0.5) !== r) continue;
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const n = at(x + 0.5 + dx, z + 0.5 + dz);
+          if (n === r) continue;
+          const px = x + 0.5 + dx * 0.5,
+            pz = z + 0.5 + dz * 0.5;
+          const wall = units.find(
+            (u) => u.x === px && u.z === pz && u.axis === (dx ? "z" : "x"),
+          );
+          assert.ok(wall, `Missing boundary ${r.id} at ${px},${pz}`);
+          assert.equal(
+            wall.top,
+            Math.max(labRoomHeight(r.id), n ? labRoomHeight(n.id) : 0),
+          );
+          const portal =
+            n && PORTALS.find((p) => Math.hypot(p.x - px, p.z - pz) < p.r);
+          assert.equal(
+            wall.bottom,
+            portal ? (portal.x === -30 ? 1.05 : 3.2) : 0,
+          );
+        }
+      }
+  assert.ok(
+    units.some((u) => u.x === -30 && u.bottom === 1.05 && u.top === 4.4),
+    "Crawl opening has a full-height laboratory lintel",
+  );
+});
