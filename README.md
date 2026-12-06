@@ -23,6 +23,15 @@ address, delayed humming during actual shared elevator travel, and an original v
 
 The dated reports below are historical milestones, not the current test totals or scope.
 
+## GitHub Pages — готовая сборка
+
+Готовый сайт хранится в **[`docs/`](docs/)** этого же репозитория. В Pages используется
+**Deploy from a branch → main → /docs**. Адрес: **https://kitworks-official.github.io/mel_game/**.
+
+Для обновления выполните `npm ci` и `npm run build:pages`, затем включите обновлённую
+папку `docs` в PR вместе с изменениями исходников. Обычный `npm run build` продолжает
+собирать в `dist`. [Подробная инструкция](deliverables/GITHUB_PAGES.md).
+
 ## Run
 
 Requires **Node.js 20.19+ or 22.12+** and npm. The lockfile is included.
