@@ -25,10 +25,8 @@ test.describe('phone touch input',()=>{
    g.campaign.update(.016,true);g.campaign.setPose({x:0,y:0,z:-165});f.s.flags.push('plasma');f.s.cartridges=[40,40,40];g.publishStatus();
   });
   await expect(page.getByRole('button',{name:'Огонь',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Действия ···',exact:true}).tap();
-  await page.getByRole('button',{name:'Фогоинатор',exact:true}).tap();
+  await page.locator('[data-slot=plasma]').tap();
   expect(await page.evaluate(()=>window.__game.campaign.lab.s.tool)).toBe('plasma');
-  await page.getByRole('button',{name:'Действия ···',exact:true}).tap();
   const center=async locator=>{const b=await locator.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};};
   const stick=await center(page.getByLabel('Движение',{exact:true}));
   const look=await center(page.getByLabel('Обзор свайпом',{exact:true}));
