@@ -1,3 +1,5 @@
+import { TouchControls } from './TouchControls';
+import { isTouchDevice } from './game/TouchDevice';
 import {FLOOR_CHOICES,type FloorId} from './game/campaign/FloorSelection';
 import {ForestMinimap} from './ForestMinimap';
 import { FOREST_ASSETS } from './game/assets';
@@ -24,6 +26,7 @@ function CourtyardPlan() {
 }
 
 export default function App() {
+  const [touchDevice] = useState(isTouchDevice);
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<Game | null>(null);
   const [ready, setReady] = useState(false);
@@ -41,7 +44,7 @@ export default function App() {
     let alive = true;
     let instance: Game | undefined;
     const lockChange = () => {
-      const active = document.pointerLockElement === instance?.canvas;
+      const active = instance?.playing ?? false;
       setLocked(active); setEntering(false);
       if (active) { setVisited(true); setMenuPage('main'); setError(''); }
       else button.current?.focus();
@@ -51,7 +54,7 @@ export default function App() {
       setError('Mouse capture was blocked. Click Start/Continue again, or open the preview in a new tab.');
     };
     const contextLost = (event: Event) => {
-      event.preventDefault(); document.exitPointerLock(); setFatal(true);
+      event.preventDefault(); game.current?.pause(); setFatal(true);
       setError('The graphics context was lost. Reload the page to return to the courtyard.');
     };
     try {
@@ -66,10 +69,12 @@ export default function App() {
       setError('This courtyard needs WebGL. Try a current desktop browser with hardware acceleration enabled.');
     }
     document.addEventListener('pointerlockchange', lockChange);
+    window.addEventListener('gameplaychange', lockChange);
     document.addEventListener('pointerlockerror', lockError);
     return () => {
       alive = false;
       document.removeEventListener('pointerlockchange', lockChange);
+      window.removeEventListener('gameplaychange', lockChange);
       document.removeEventListener('pointerlockerror', lockError);
       instance?.canvas.removeEventListener('webglcontextlost', contextLost);
       instance?.dispose(); game.current = null;
@@ -91,7 +96,7 @@ export default function App() {
     if(!window.confirm(`Начать этаж «${floor.title}» с начала? Текущее сохранение будет заменено.`))return;
     setError('');setChangingFloor(true);
     try{await game.current.selectFloor(id);setMenuPage('main');}
-    catch(cause){document.exitPointerLock();setError(cause instanceof Error?cause.message:'Не удалось войти на этаж. Попробуйте «Продолжить».');}
+    catch(cause){game.current?.pause();setError(cause instanceof Error?cause.message:'Не удалось войти на этаж. Попробуйте «Продолжить».');}
     finally{setChangingFloor(false);setEntering(false);}
   }
 
@@ -126,7 +131,7 @@ export default function App() {
             </nav>
           </>:<div className="menu-subpage">
             <button className="menu-back" onClick={()=>setMenuPage('main')}>← Назад</button>
-            {menuPage==='floors'?<><p className="menu-description">Начните любой из доступных этажей. Выбранная глава запускается с начала и заменяет текущее сохранение; настройки звука сохраняются.</p><nav className="floor-choices" aria-label="Доступные этажи">{FLOOR_CHOICES.map(floor=><button key={floor.id} disabled={!ready||changingFloor||fatal} onClick={()=>selectFloor(floor.id)} aria-label={`Начать этаж: ${floor.title}`}><span className="floor-number">{floor.number}</span><span><strong>{floor.title}</strong><small>{floor.description}</small></span><span aria-hidden="true">↗</span></button>)}</nav></>:menuPage==='help'?<><p>Пешком</p><dl className="help-bindings">{[...controls.slice(0,8),['3 / ЛКМ','монтировка'],['4 / 5 / 6','Шляпности'],['7 / 8','чекушка / настой'],['J','журнал'],['G','развернуть карту'],['M','звук'],['Esc','пауза']].map(([key,action])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{action}</dd></div>)}</dl><details><summary>За рулём</summary><dl className="help-bindings">{drivingControls.map(([key,action])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{action}</dd></div>)}</dl></details><p className="menu-footnote">Некоторые действия доступны после получения предмета. Для игры нужны клавиатура и мышь.</p></>:<div className="menu-settings">
+            {menuPage==='floors'?<><p className="menu-description">Начните любой из доступных этажей. Выбранная глава запускается с начала и заменяет текущее сохранение; настройки звука сохраняются.</p><nav className="floor-choices" aria-label="Доступные этажи">{FLOOR_CHOICES.map(floor=><button key={floor.id} disabled={!ready||changingFloor||fatal} onClick={()=>selectFloor(floor.id)} aria-label={`Начать этаж: ${floor.title}`}><span className="floor-number">{floor.number}</span><span><strong>{floor.title}</strong><small>{floor.description}</small></span><span aria-hidden="true">↗</span></button>)}</nav></>:menuPage==='help'?<><p>Пешком</p><dl className="help-bindings">{[...controls.slice(0,8),['3 / ЛКМ','монтировка'],['4 / 5 / 6','Шляпности'],['7 / 8','чекушка / настой'],['J','журнал'],['G','развернуть карту'],['M','звук'],['Esc','пауза']].map(([key,action])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{action}</dd></div>)}</dl><details><summary>За рулём</summary><dl className="help-bindings">{drivingControls.map(([key,action])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{action}</dd></div>)}</dl></details><p className="menu-footnote">Некоторые действия доступны после получения предмета. На телефоне используйте левый стик, свайп справа и кнопки действий; на ПК — клавиатуру и мышь.</p></>:<div className="menu-settings">
               <p>Звук</p>{([['musicVolume','Музыка'],['effectsVolume','Эффекты и голоса'],['engineVolume','Двигатель']] as const).map(([key,label])=><label key={key}>{label}<output>{Math.round(status.audio[key]*100)}%</output><input aria-label={label} type="range" min="0" max="1" step="0.01" value={status.audio[key]} onChange={e=>game.current?.setAudioSettings({[key]:Number(e.target.value)})}/></label>)}
               <button aria-pressed={status.audio.muted} onClick={()=>game.current?.setAudioSettings({muted:!status.audio.muted})}>{status.audio.muted?'Включить звук':'Выключить звук'}</button>
               <p className="menu-footnote">Оригинальные записи и OST. Звук включается после входа в игру. Фоновые события меню беззвучны.</p>
@@ -160,8 +165,9 @@ export default function App() {
       <small>{status.forestStatus}</small>
     </section>}
     {locked && status.campaign.warning && <div className="campaign-warning" role="alert">{status.campaign.warning}<br />Esc → Resume</div>}
-    {locked&&status.store?.completed&&<section className="store-complete" role="status"><small>02 / СВЕТОФОР</small><h1>Этаж пройден</h1><p>Друн{status.forestMap?.pet?' и Бурмалдаец':''} с вами. Лифт продолжает путь.</p><button onClick={()=>document.exitPointerLock()}>Пауза · Esc</button></section>}
+    {locked&&status.store?.completed&&<section className="store-complete" role="status"><small>02 / СВЕТОФОР</small><h1>Этаж пройден</h1><p>Друн{status.forestMap?.pet?' и Бурмалдаец':''} с вами. Лифт продолжает путь.</p><button onClick={()=>game.current?.pause()}>Пауза · Esc</button></section>}
     {locked && <div className="cinematic-blackout" aria-hidden="true" style={{ opacity: status.campaign.blackout }} />}
 
+    {touchDevice && locked && <TouchControls game={game.current!} cinematic={status.campaign.cinematic} />}
   </main>;
 }
