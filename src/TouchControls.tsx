@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Game } from './game/Game';
 
-export function TouchControls({ game, cinematic }: { game: Game; cinematic: boolean }) {
+export function TouchControls({ game, cinematic, defending = false }: { game: Game; cinematic: boolean; defending?: boolean }) {
   const [more, setMore] = useState(false);
   const [stick, setStick] = useState({ x: 0, y: 0 });
   const held = useRef(new Map<number, () => void>());
@@ -14,7 +14,7 @@ export function TouchControls({ game, cinematic }: { game: Game; cinematic: bool
   };
   useEffect(() => {
     return () => releaseAll();
-  }, [game, cinematic]);
+  }, [game, cinematic, defending]);
   const stop = (event: ReactPointerEvent<HTMLElement>) => {
     event.preventDefault(); event.stopPropagation();
   };
@@ -27,9 +27,10 @@ export function TouchControls({ game, cinematic }: { game: Game; cinematic: bool
       event.currentTarget.setPointerCapture(event.pointerId);
       if (typeof code === 'number') game.touchAttack(code, true); else game.touchKey(code, true);
       held.current.set(event.pointerId, () => typeof code === 'number' ? game.touchAttack(code, false) : game.touchKey(code, false));
-    }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>;
-  return <section className="touch-controls" aria-label="Сенсорное управление" onContextMenu={event=>event.preventDefault()}>
+    }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label==='Присесть'?'Присед':label==='Действие'?'Дейст.':label}</button>;
+  return <section className="touch-controls" aria-label="Сенсорное управление" data-game-ui onContextMenu={event=>event.preventDefault()}>
     <div className="touch-top" onPointerDown={stop}><button onClick={()=>game.pause()} aria-label="Пауза">Ⅱ</button>{!cinematic && <button onClick={()=>setMore(!more)} aria-expanded={more}>Действия ···</button>}</div>
+    {cinematic && defending && <div className="touch-actions touch-escape">{button('Действие','KeyE')}{button('Огонь',0,'touch-fire')}</div>}
     {!cinematic && <>
       <div className="touch-look" aria-label="Обзор свайпом"
         onPointerDown={event=>{stop(event);if(look.current)return;event.currentTarget.setPointerCapture(event.pointerId);look.current={id:event.pointerId,x:event.clientX,y:event.clientY};}}
@@ -44,9 +45,9 @@ export function TouchControls({ game, cinematic }: { game: Game; cinematic: bool
         onLostPointerCapture={()=>{move.current=null;setStick({x:0,y:0});for(const c of ['KeyW','KeyA','KeyS','KeyD'])game.touchKey(c,false);}}>
         <span style={{transform:`translate(${stick.x}px, ${stick.y}px)`}}>✥</span>
       </div>
-      <div className="touch-actions">{button('Бег','ShiftLeft')}{button('Прыжок','Space')}{button('Присесть','ControlLeft')}{button('Действие E','KeyE')}{button('Огонь',0,'touch-fire')}{button('Заряд',2)}</div>
+      <div className="touch-actions">{button('Бег','ShiftLeft')}{button('Прыжок','Space')}{button('Присесть','ControlLeft')}{button('Действие','KeyE')}{button('Огонь',0,'touch-fire')}{button('Заряд',2)}</div>
       {more && <div className="touch-extra" aria-label="Дополнительные действия">
-        {([['Фонарь','KeyF'],['Батарея','KeyB'],['Перезарядка / мотор','KeyR'],['Монтировка','Digit3'],['Бензопила','Digit9'],['Фогоинатор','Digit0'],['Еда 1','Digit1'],['Еда 2','Digit2'],['Шляпа 4','Digit4'],['Шляпа 5','Digit5'],['Шляпа 6','Digit6'],['Чекушка','Digit7'],['Настой','Digit8'],['Карта','KeyG'],['Журнал','KeyJ'],['Звук','KeyM']] as const).map(([label,code])=>button(label,code))}
+        {([['Перезарядка / мотор','KeyR'],['Карта','KeyG'],['Журнал','KeyJ'],['Звук','KeyM']] as const).map(([label,code])=>button(label,code))}
       </div>}
     </>}
   </section>;

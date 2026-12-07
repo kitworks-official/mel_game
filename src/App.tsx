@@ -1,9 +1,9 @@
+import { Hotbar } from './Hotbar';
 import { FullscreenButton } from './FullscreenButton';
 import { TouchControls } from './TouchControls';
 import { isTouchDevice } from './game/TouchDevice';
 import {FLOOR_CHOICES,type FloorId} from './game/campaign/FloorSelection';
 import {ForestMinimap} from './ForestMinimap';
-import { FOREST_ASSETS } from './game/assets';
 import { useEffect, useRef, useState } from 'react';
 import { Game, INITIAL_GAME_STATUS, type GameStatus } from './game/Game';
 import { PlayerHUD } from './PlayerHUD';
@@ -101,7 +101,7 @@ export default function App() {
     finally{setChangingFloor(false);setEntering(false);}
   }
 
-  return <main className={`app ${locked ? 'is-playing' : ''} ${status.sprinting ? 'is-sprinting' : ''} ${status.journalOpen?'quest-reading':''}`}>
+  return <main className={`app ${locked ? 'is-playing' : ''} ${status.sprinting ? 'is-sprinting' : ''} ${status.journalOpen?'quest-reading':''} ${touchDevice?'touch-device':''}`}>
     <div className="game-viewport" ref={host} style={{ filter: status.campaign.phase === 'awakening' && locked ? `blur(${status.campaign.blackout * 4}px)` : undefined }} />
     {changingFloor&&<div className="floor-loading" role="status">Подготовка этажа…</div>}
     <div className="film-grain" aria-hidden="true" />
@@ -149,27 +149,21 @@ export default function App() {
       <footer className="menu-footer"><span>{visited?'Прогресс сохраняется в контрольных точках':'Одиночное путешествие · От первого лица'}</span><span>{status.campaign.hasSave?'Локальное сохранение':'Новый путь'} <i/></span></footer>
     </section>}
 
-    {locked && !status.campaign.cinematic && <><PlayerHUD status={status} /><div className="reticle" aria-hidden="true" /><div className={`walk-status eyebrow ${status.vehicle.driving ? 'while-driving' : ''}`}><span className="walk-indicator" />{status.vehicle.driving ? 'IN DRIVER SEAT' : status.sprinting ? 'SPRINTING' : 'EXPLORING'}<span className="distance">{String(Math.floor(status.distance)).padStart(3, '0')} M WALKED</span></div></>}
+    {locked && (!status.campaign.cinematic || status.store?.grabbed) && <><PlayerHUD status={status} /><div className="reticle" aria-hidden="true" /><div className={`walk-status eyebrow ${status.vehicle.driving ? 'while-driving' : ''}`}><span className="walk-indicator" />{status.vehicle.driving ? 'IN DRIVER SEAT' : status.sprinting ? 'SPRINTING' : 'EXPLORING'}<span className="distance">{String(Math.floor(status.distance)).padStart(3, '0')} M WALKED</span></div></>}
     {locked && status.campaign.cinematic && <div className="cinematic-status eyebrow">{status.campaign.phase === 'train' ? 'МЕЖСЕЗОННЫЙ ПОЕЗД' : status.subtitle ? '' : status.campaign.phase === 'awakening' ? '' : status.campaign.phase === 'lab' ? 'НАУЧНЫЙ КОМПЛЕКС' : status.campaign.phase === 'store' ? 'СВЕТОФОР' : status.campaign.phase === 'forest' ? 'ЛЕС БУРМАЛДЫ' : 'ЛИФТ'}<span>ESC — PAUSE</span></div>}
     {locked && status.forestMap && <ForestMinimap map={status.forestMap} onExpand={()=>game.current?.openMap()}/>}
     {locked && status.campaign.objective && <div className="campaign-objective eyebrow">{status.campaign.objective}</div>}
-    {locked && status.restProgress !== null && <div className="rest-indicator" role="status"><span>БУРМАЛДЕНИЕ</span><div><i style={{width:`${status.restProgress*100}%`}} /></div><small>Тепло · пар · восстановление</small></div>}
-    {locked && status.achievement && <aside key={status.achievement.id} className="achievement-toast" role="status"><span className="achievement-icon">{status.achievement.icon}</span><div><small>Достижение получено</small><strong>{status.achievement.title}</strong><p>{status.achievement.description}</p></div></aside>}
-    {locked && status.reward && <aside key={status.reward.id} className="reward-toast" role="status"><small>Получено улучшение</small><strong>{status.reward.title}</strong><p>{status.reward.description}</p><span>J — журнал и постоянные улучшения</span></aside>}
     {status.questLog.length>0 && status.journalOpen && <aside className="forest-journal quest-log" aria-label="Журнал заданий"><header><h2>{status.campaign.phase==='lab'?'Задания научного комплекса':status.campaign.phase==='store'?'Задания Светофора':'Задания леса'}</h2><button onClick={()=>{game.current?.closeJournal();void enter();}}>Вернуться в игру</button></header><p>Выберите одно задание для карты и маркера. Поисковые предметы не отмечаются. Мир на паузе.</p><button onClick={()=>game.current?.trackQuest(null)}>Снять отслеживание</button><h3>Текущие</h3>{status.questLog.filter(q=>!q.done).map(q=><article className={status.trackedQuest===q.id?'quest selected':'quest'} key={q.id}><h3>{q.title}</h3><p>{q.objective}</p><ul>{q.steps.map((s,i)=><li className={s.done?'complete':''} key={i}>{s.done?'✓':'○'} {s.title}</li>)}</ul><button aria-pressed={status.trackedQuest===q.id} onClick={()=>game.current?.trackQuest(status.trackedQuest===q.id?null:q.id)}>{status.trackedQuest===q.id?'Отслеживается · снять':'Отслеживать'}</button></article>)}<details><summary>Завершённые ({status.questLog.filter(q=>q.done).length})</summary>{status.questLog.filter(q=>q.done).map(q=><p key={q.id}>✓ {q.title}</p>)}</details><details><summary>Полевые записи и находки</summary>{status.forestJournal.map((line,i)=><p key={i}>{line}</p>)}</details></aside>}
-    {locked && !status.campaign.cinematic && status.questNotice && <aside className="quest-update" role="status"><strong>{status.questNotice.title}</strong><p>{status.questNotice.text}</p></aside>}
+
     {locked && !status.campaign.cinematic && status.objectiveMarker && <div className={`objective-marker ${status.objectiveMarker.edge?'bearing-marker':''}`} style={{left:`${status.objectiveMarker.x}%`,top:`${status.objectiveMarker.y}%`}} aria-label="Маркер выбранной цели"><span className="objective-icon" aria-hidden="true">{status.objectiveMarker.icon}</span><strong>{status.objectiveMarker.name}</strong><span>{status.objectiveMarker.distance} м</span>{status.objectiveMarker.edge&&<small><i style={{transform:`rotate(${status.objectiveMarker.direction}deg)`}}>↑</i> {status.objectiveMarker.occluded?'За препятствием':'Вне поля зрения'}</small>}</div>}
     {status.mapOpen&&status.forestMap&&<section className="forest-map-overlay" aria-label="Большая карта"><header><h2>{status.campaign.phase==='lab'?'Научный комплекс · схема':status.campaign.phase==='store'?'Светофор · схема магазина':'Лес Бурмалды'}</h2><button onClick={()=>{game.current?.closeMap();void enter();}}>Свернуть карту · G</button></header><ForestMinimap map={status.forestMap} expanded/><p>{status.forestMap.unlocked?(status.campaign.phase==='lab'?'Схема комплекса · известные зоны':status.campaign.phase==='store'?'Схема магазина · известные отделы':'Полевой план Дода · известные места'):'На карте пока только ваше положение.'}</p></section>}
 
-    {locked && status.subtitle && <section className={`dialogue-subtitle${status.subtitle.compact?' companion-bark':''}`} aria-live="polite"><strong>{status.subtitle.speaker}</strong><p>{status.subtitle.text}</p></section>}
-    {locked && status.forestInventory && !status.campaign.cinematic && <section className="forest-inventory" aria-label="Предметы леса">
-      {(['ordinary','golden','universal'] as const).map((type,i)=><span key={type}><img src={FOREST_ASSETS[type]} alt={type==='ordinary'?'Обычная Шляпность':type==='golden'?'Золотая Шляпность':'Вселенусная Шляпность'}/><kbd>{i+4}</kbd> ×{status.forestInventory![type]}</span>)}
-      <small>{status.forestStatus}</small>
-    </section>}
+    {locked && status.campaign.cinematic && !status.store?.grabbed && status.subtitle && <section className={`dialogue-subtitle${status.subtitle.compact?' companion-bark':''}`} aria-live="polite"><strong>{status.subtitle.speaker}</strong><p>{status.subtitle.text}</p></section>}
     {locked && status.campaign.warning && <div className="campaign-warning" role="alert">{status.campaign.warning}<br />Esc → Resume</div>}
     {locked&&status.store?.completed&&<section className="store-complete" role="status"><small>02 / СВЕТОФОР</small><h1>Этаж пройден</h1><p>Друн{status.forestMap?.pet?' и Бурмалдаец':''} с вами. Лифт продолжает путь.</p><button onClick={()=>game.current?.pause()}>Пауза · Esc</button></section>}
     {locked && <div className="cinematic-blackout" aria-hidden="true" style={{ opacity: status.campaign.blackout }} />}
 
-    {touchDevice && locked && <TouchControls game={game.current!} cinematic={status.campaign.cinematic} />}
+    {locked && !status.campaign.cinematic && <Hotbar bar={status.hotbar} touch={touchDevice} onSelect={id=>game.current?.selectHotbar(id)} onUse={()=>game.current?.useHotbar()}/>}
+    {touchDevice && locked && <TouchControls game={game.current!} cinematic={status.campaign.cinematic} defending={!!status.store?.grabbed} />}
   </main>;
 }

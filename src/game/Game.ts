@@ -1,5 +1,5 @@
+import { projectHotbar, cycleHotbar, isHotbarWeapon, type HotbarId, type HotbarSnapshot } from './Hotbar';
 import { isTouchDevice } from "./TouchDevice";
-import {cycleAvailableTool} from './lab/LabWeaponCycle';
 import {createFloorCheckpoint,isFloorId,type FloorId} from './campaign/FloorSelection';
 import { useSawCan, tankCapacity, has } from './store/StoreState';
 import {MenuBackdrop,menuTheme} from './MenuBackdrop';
@@ -24,8 +24,9 @@ import { BUS_CONFIG, type EngineState } from './vehicle/BusPhysics';
 import { AudioManager, AUDIO_CONFIG, type AudioSettings, type AudioStatus } from './AudioManager';
 
 export interface GameStatus {
+  hotbar: HotbarSnapshot;
   lab?:import('./lab/LabScene').LabScene['hud']|null;
-  store?:{fuel:number;capacity:number;cans:number;tool:string;cutting:boolean;generatorFuel:number;card:boolean;battery:boolean;completed:boolean}|null;
+  store?:{fuel:number;capacity:number;cans:number;tool:string;cutting:boolean;generatorFuel:number;card:boolean;battery:boolean;completed:boolean;grabbed?:boolean}|null;
   campaign: { phase: CampaignPhase; cinematic: boolean; blackout: number; objective: string; hasSave: boolean; warning: string; destination: string | null };
   questLog:import('./forest/ForestQuestLog').QuestEntry[];trackedQuest:string|null;questNotice:{title:string;text:string}|null;objectiveMarker:import('./forest/ForestNavigation').ObjectiveMarker|null;mapOpen:boolean;
   forestMap:import('./forest/ForestMap').ForestMapStatus|null;
@@ -41,6 +42,7 @@ export interface GameStatus {
   audio: AudioSettings & { status: AudioStatus };
 }
 export const INITIAL_GAME_STATUS: GameStatus = {
+  hotbar: {slots:[],selected:null,equipped:null},
   campaign: { phase: 'train', cinematic: true, blackout: 0, objective: '', hasSave: false, warning: '', destination: null },
   questLog:[],trackedQuest:null,questNotice:null,objectiveMarker:null,mapOpen:false,forestMap:null,supplyMultiplier:1,journalOpen:false,forestJournal:[],reward:null,
   subtitle: null, forestStatus: '', achievement:null, restProgress:null, forestInventory: null,
@@ -221,7 +223,7 @@ export class Game {
 
   private onAttack = (event: MouseEvent) => {
     if(this.switchingFloor)return;
-    if(!this.playing)return;
+    if(!this.playing || event.defaultPrevented || (event.target instanceof Element && event.target.closest('[data-game-ui]')))return;
     this.controller.setActionHeld(event.button,true);
     if(this.campaign.state.phase==='lab'){this.campaign.lab!.press(event.button,true);return;}
     if(event.button!==0)return;
@@ -237,17 +239,47 @@ export class Game {
   closeMap(){this.mapOpen=false;this.publishStatus();}
   openJournal(){this.mapOpen=false;this.journalOpen=true;this.pause();this.publishStatus();}
   closeJournal(){this.journalOpen=false;this.publishStatus();}
+  private selectedHotbar: HotbarId|null = null;
+  private lastHotbarWeapon: HotbarId|null = null;
+  private hotbarPhase = '';
+  private currentHotbar():HotbarSnapshot {
+    const state=this.campaign.state;
+    const source={phase:state.phase,forest:state.forest,store:state.store,lab:state.lab,
+      inventory:this.inventory.counts,equipment:this.campaign.battery.snapshot(),flashlight:this.flashlight.enabled};
+    const actual=projectHotbar(source);
+    if(this.hotbarPhase!==state.phase || actual.equipped!==this.lastHotbarWeapon) this.selectedHotbar=actual.equipped;
+    this.hotbarPhase=state.phase; this.lastHotbarWeapon=actual.equipped;
+    return projectHotbar(source,this.selectedHotbar);
+  }
+  selectHotbar(id:HotbarId) {
+    if(this.switchingFloor||!this.campaign||!this.playing||document.hidden||this.campaign.cinematic||this.mapOpen||this.journalOpen)return;
+    if(this.campaign.state.phase==='lab'&&this.campaign.lab!.s.stage!=='ground')return;
+    const slot=this.currentHotbar().slots.find(slot=>slot.id===id);
+    if(!slot)return;
+    if(isHotbarWeapon(id)) {
+      const phase=this.campaign.state.phase;
+      if(phase==='lab')this.campaign.lab!.equip(id as 'crowbar'|'saw'|'plasma');
+      else if(phase==='store')this.campaign.store.equip(id as 'crowbar'|'saw');
+      else if(phase==='forest')this.campaign.state.forest!.equipped=true;
+      this.lastHotbarWeapon=id;this.campaign.save();
+    }
+    this.selectedHotbar=id; this.controller.noteActivity();this.publishStatus();
+  }
+  useHotbar() {
+    if(!this.campaign||this.switchingFloor)return;
+    const bar=this.currentHotbar(),slot=bar.slots.find(slot=>slot.id===bar.selected);
+    if(!slot||slot.kind==='weapon'||slot.count===0)return;
+    // Existing key handlers remain the sole authority for consumption, cooldowns and equipment.
+    this.onAction(new KeyboardEvent('keydown',{code:slot.code,cancelable:true}));
+  }
   private lastWeaponWheel=0;
   private onWeaponWheel=(event:WheelEvent)=>{
     if(this.switchingFloor||!this.campaign||this.mapOpen||this.journalOpen||document.hidden||!this.playing||this.campaign.cinematic||event.ctrlKey||event.metaKey||event.deltaY===0)return;
-    const phase=this.campaign.state.phase;
-    this.controller.noteActivity();
-    if(phase!=='lab'&&phase!=='store')return;
+    if(this.campaign.state.phase==='lab'&&this.campaign.lab!.s.stage!=='ground')return;
     event.preventDefault();
     const now=performance.now();if(now-this.lastWeaponWheel<110)return;this.lastWeaponWheel=now;
-    if(phase==='lab')this.campaign.lab!.cycleWeapon(event.deltaY);
-    else {const store=this.campaign.store,available:('crowbar'|'saw')[]=store.s.flags.includes('saw')?['crowbar','saw']:['crowbar'];store.equip(cycleAvailableTool(available,store.s.tool,event.deltaY));}
-    this.publishStatus();
+    const next=cycleHotbar(this.currentHotbar(),event.deltaY);
+    if(next)this.selectHotbar(next);
   };
   private onAction = (event: KeyboardEvent) => {
     if(this.switchingFloor)return;
@@ -261,8 +293,11 @@ export class Game {
     if(this.campaign.state.phase==='store'&&event.code==='KeyE')this.controller.keys.add('KeyE');
     if(this.campaign.state.phase==='store'&&this.campaign.store.creatures.grab&&event.code==='KeyE'){this.campaign.store.creatures.tap();return;}
     if (this.campaign.cinematic && event.code !== 'KeyM') return;
+    const matching=this.currentHotbar().slots.find(slot=>slot.code===event.code);
+    if(matching)this.selectedHotbar=matching.id;
+
     this.controller.noteActivity();
-    if(this.campaign.state.phase==='lab'){const lab=this.campaign.lab!;if(['Digit3','Digit9','Digit0'].includes(event.code)){lab.equip(event.code==='Digit3'?'crowbar':event.code==='Digit9'?'saw':'plasma');return;}if(event.code==='KeyR'){lab.plasma.selectNext();this.campaign.save();return;}if(event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)this.pause();this.publishStatus();return;}}
+    if(this.campaign.state.phase==='lab'){const lab=this.campaign.lab!;if(['Digit3','Digit9','Digit0'].includes(event.code)){lab.equip(event.code==='Digit3'?'crowbar':event.code==='Digit9'?'saw':'plasma');this.publishStatus();return;}if(event.code==='KeyR'){lab.plasma.selectNext();this.campaign.save();this.publishStatus();return;}if(event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)this.pause();this.publishStatus();return;}}
     if(this.campaign.state.phase==='store'&&['Digit3','Digit9'].includes(event.code)){this.campaign.store.equip(event.code==='Digit3'?'crowbar':'saw');this.publishStatus();return;}
     if(['forest','store','lab'].includes(this.campaign.state.phase)&&event.code==='KeyG'){this.openMap();return;}
     if(['forest','store'].includes(this.campaign.state.phase)&&event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)this.pause();this.publishStatus();return;}
@@ -338,8 +373,9 @@ export class Game {
     const interaction = !playable ? null : !district ? this.campaign.interaction : busTarget ? 'Enter driver seat' : door ? `${door.definition.locked ? 'Locked' : 'Open'} · ${door.definition.label}` : null;
     const p = this.camera.position;
     this.onStatus({
+      hotbar:this.currentHotbar(),
       lab:lab&&!lab.s.completed?lab.hud:null,
-      store:store?{fuel:this.campaign.state.store!.fuel,capacity:tankCapacity(this.campaign.state.store!),cans:this.campaign.state.store!.sawCans,tool:this.campaign.state.store!.tool,cutting:this.campaign.store.cutting,generatorFuel:this.campaign.state.store!.generatorFuel,card:has(this.campaign.state.store!,'access-card'),battery:has(this.campaign.state.store!,'courier-battery'),completed:this.campaign.state.store!.completed}:null,
+      store:store?{grabbed:!!this.campaign.store.creatures.grab,fuel:this.campaign.state.store!.fuel,capacity:tankCapacity(this.campaign.state.store!),cans:this.campaign.state.store!.sawCans,tool:this.campaign.state.store!.tool,cutting:this.campaign.store.cutting,generatorFuel:this.campaign.state.store!.generatorFuel,card:has(this.campaign.state.store!,'access-card'),battery:has(this.campaign.state.store!,'courier-battery'),completed:this.campaign.state.store!.completed}:null,
       campaign: { phase: this.campaign.state.phase, cinematic: this.campaign.cinematic, blackout: this.campaign.blackout,
         objective: this.campaign.objective, hasSave: this.campaign.hadSave, warning: this.campaign.mediaError || this.campaign.campaign.saveError, destination: this.campaign.state.destination },
       questLog:lab?lab.quests:store?this.campaign.store.quests:this.campaign.state.phase==='forest'?this.campaign.forest.quests:[],trackedQuest:lab?lab.s.tracked:store?this.campaign.state.store!.tracked:this.campaign.state.forest?.trackedQuest??null,questNotice:lab||store?null:this.campaign.forest.questNotice,objectiveMarker:active&&!this.campaign.cinematic?(lab?lab.navigation.project(this.camera):store?this.campaign.store.navigation.project(this.camera):this.campaign.state.phase==='forest'?this.campaign.forest.navigation.project(this.camera):null):null,mapOpen:this.mapOpen,
