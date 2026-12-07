@@ -1,3 +1,4 @@
+import { FullscreenButton } from './FullscreenButton';
 import { TouchControls } from './TouchControls';
 import { isTouchDevice } from './game/TouchDevice';
 import {FLOOR_CHOICES,type FloorId} from './game/campaign/FloorSelection';
@@ -125,6 +126,7 @@ export default function App() {
               <button ref={button} onClick={enter} disabled={!ready || entering || changingFloor || fatal} className="menu-primary" aria-label={visited?'Resume':status.campaign.hasSave?'Continue campaign':'Start campaign'}><span>{fatal?'Не удалось загрузить':!ready?'Подготовка путешествия…':changingFloor?'Подготовка этажа…':entering?'Входим…':visited?'Продолжить':status.campaign.hasSave?'Продолжить путь':'Новая игра'}</span><span aria-hidden="true">↗</span></button>
               {['forest','store'].includes(status.campaign.phase)&&<button onClick={()=>game.current?.openJournal()}>Журнал заданий <span>↗</span></button>}
               <button disabled={!ready||changingFloor||fatal} onClick={()=>setMenuPage('floors')}>Выбор этажа <span aria-hidden="true">↗</span></button>
+              <FullscreenButton />
               <button onClick={()=>setMenuPage('settings')}>Настройки <span aria-hidden="true">+</span></button>
               <button onClick={()=>setMenuPage('help')}>Управление <span aria-hidden="true">?</span></button>
               {(visited||status.campaign.hasSave)&&<button className="menu-reset" onClick={()=>{if(window.confirm('Начать новую игру? Сохранённый прогресс и снаряжение будут сброшены.'))game.current?.resetCampaign();}}>Начать заново</button>}
