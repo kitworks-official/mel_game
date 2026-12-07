@@ -21,6 +21,14 @@ export class FPSController {
   crouchEnabled=false;
   distance = 0;
   private locked = false;
+  private touchActive = false;
+  setTouchActive(active: boolean) { this.touchActive = active; if (!active) this.clearInput(); }
+  touchLook(dx: number, dy: number) {
+    if (!this.touchActive || !this.lookEnabled) return;
+    this.noteActivity();
+    this.yaw -= dx * 0.004;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.004, -1.42, 1.42);
+  }
   movementEnabled = true;
   inputEnabled = true;
   lookEnabled = true;
@@ -35,7 +43,7 @@ export class FPSController {
       this.callbacks.push(() => document.removeEventListener(type, callback));
     };
     listen('keydown', event => {
-      if (!this.locked || !this.inputEnabled || !(MOVE_KEYS.has(event.code)||(this.crouchEnabled&&['ControlLeft','ControlRight'].includes(event.code)))) return;
+      if (!(this.locked || this.touchActive) || !this.inputEnabled || !(MOVE_KEYS.has(event.code)||(this.crouchEnabled&&['ControlLeft','ControlRight'].includes(event.code)))) return;
       event.preventDefault();
       this.noteActivity();this.keys.add(event.code);
       if (event.code === 'Space' && !event.repeat) this.jumpQueued = true;
@@ -50,7 +58,7 @@ export class FPSController {
     });
     listen('pointerlockchange', () => {
       this.locked = document.pointerLockElement === element;
-      if (!this.locked) this.clearInput();
+      if (!(this.locked || this.touchActive)) this.clearInput();
     });
     const blur = () => this.clearInput();
     window.addEventListener('blur', blur);
@@ -75,7 +83,7 @@ export class FPSController {
   }
 
   update(dt: number) {
-    if (!this.locked) { this.syncCamera(); return; }
+    if (!(this.locked || this.touchActive)) { this.syncCamera(); return; }
     if (!this.movementEnabled) { this.jumpQueued = false; this.sprinting = false; this.stats.updateStamina(dt, false); return; }
     if(this.crouchEnabled){const crouch=this.keys.has('ControlLeft')||this.keys.has('ControlRight');if(crouch)this.body.height=.9;else if(this.world.canOccupy(this.body.position,this.body.radius,1.78))this.body.height=1.78;}
     const forward = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'));

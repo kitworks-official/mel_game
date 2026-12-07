@@ -1,3 +1,4 @@
+import { isTouchDevice } from "./TouchDevice";
 import {cycleAvailableTool} from './lab/LabWeaponCycle';
 import {createFloorCheckpoint,isFloorId,type FloorId} from './campaign/FloorSelection';
 import { useSawCan, tankCapacity, has } from './store/StoreState';
@@ -118,16 +119,41 @@ export class Game {
     this.canvas.addEventListener('wheel',this.onWeaponWheel,{passive:false});
     document.addEventListener('pointerlockchange', this.onPlayState);
     document.addEventListener('visibilitychange', this.onPlayState);
+    window.addEventListener('blur', this.onWindowBlur);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
     this.frame = requestAnimationFrame(this.animate);
   }
 
+  readonly touchDevice = isTouchDevice();
+  private touchPlaying = false;
+  get playing() { return this.touchPlaying || document.pointerLockElement === this.canvas; }
+  private startTouch() {
+    this.touchPlaying = true; this.controller.setTouchActive(true);
+    this.onPlayState(); window.dispatchEvent(new Event('gameplaychange'));
+  }
+  pause() {
+    this.touchPlaying = false; this.controller.setTouchActive(false);
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this.onPlayState(); window.dispatchEvent(new Event('gameplaychange'));
+  }
+  touchKey(code: string, down: boolean) {
+    if (!this.touchDevice || (down && !this.playing)) return;
+    document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, cancelable: true}));
+  }
+  touchAttack(button: number, down: boolean) {
+    if (!this.touchDevice) return;
+    if (down) this.onAttack(new MouseEvent('mousedown', {button}));
+    else this.onAttackEnd(new MouseEvent('mouseup', {button}));
+  }
+  touchLook(dx: number, dy: number) { if (this.playing) this.controller.touchLook(dx, dy); }
+
   get canvas() { return this.renderer.domElement; }
 
   async enter() {
     if(this.switchingFloor)return;
+    if (this.touchDevice) { void this.audio.unlock(); this.campaign.enterGesture(); this.startTouch(); return; }
     if (!this.canvas.requestPointerLock) throw new Error('Pointer lock is unavailable. Please use a desktop browser with a mouse.');
     void this.audio.unlock();
     this.campaign.enterGesture();
@@ -152,11 +178,11 @@ export class Game {
   /** Keep the same canvas/input/audio device; rebuild chapter-owned state and actors cleanly. */
   async selectFloor(id:FloorId) {
     if(this.switchingFloor||!isFloorId(id))return;
-    if(!this.canvas.requestPointerLock)throw new Error('Для игры нужен браузер с захватом мыши');
+    if(!this.touchDevice&&!this.canvas.requestPointerLock)throw new Error('Для игры нужен браузер с захватом мыши');
     this.switchingFloor=true;void this.audio.unlock();
     // Request capture in the click gesture, before awaiting chapter assets.
     try {
-      const capture=Promise.resolve(this.canvas.requestPointerLock()).then(()=>null,(error:unknown)=>error);
+      const capture=Promise.resolve(this.touchDevice ? undefined : this.canvas.requestPointerLock()).then(()=>null,(error:unknown)=>error);
       const checkpoint=createFloorCheckpoint(id,this.audio.values);
       const {systems,arrivals}=this.releaseChapterScenes();
       await new Promise<void>(resolve=>setTimeout(resolve,32));
@@ -170,7 +196,8 @@ export class Game {
       this.campaign=new CampaignDirector(systems,this.reducedMotion.matches,{state:checkpoint,arrivals});
       await this.campaign.ready;
       if(this.disposed||this.disposeAfterFloor)return;
-      this.campaign.enterGesture();this.audio.setActive(document.pointerLockElement===this.canvas&&!document.hidden);
+      if(this.touchDevice)this.startTouch();
+      this.campaign.enterGesture();this.audio.setActive(this.playing&&!document.hidden);
       this.campaign.save();
       const error=await capture;if(error){this.campaign.pause();this.audio.setActive(false);throw error;}
     } finally {this.switchingFloor=false;this.lastTime=0;if(this.disposeAfterFloor){this.disposeAfterFloor=false;this.dispose();}else if(!this.disposed&&this.campaign)this.publishStatus();}
@@ -180,9 +207,12 @@ export class Game {
 
   setAudioSettings(settings: Partial<AudioSettings>) { this.audio.setSettings(settings); this.campaign?.save(); if(!this.switchingFloor)this.publishStatus(); }
 
+  private onWindowBlur = () => { if(this.touchPlaying)this.pause(); };
+
   private onPlayState = () => {
     if(this.switchingFloor||!this.campaign)return;
-    const active = document.pointerLockElement === this.canvas && !document.hidden;
+    if(document.hidden && this.touchPlaying) { this.pause(); return; }
+    const active = this.playing && !document.hidden;
     this.audio.setActive(active); if (!active) this.campaign.pause();
     else if (this.campaign.state.phase === 'train' && !this.campaign.train.canAdvance) void this.campaign.train.play(this.campaign.state.elapsed);
   };
@@ -191,7 +221,7 @@ export class Game {
 
   private onAttack = (event: MouseEvent) => {
     if(this.switchingFloor)return;
-    if(document.pointerLockElement!==this.canvas)return;
+    if(!this.playing)return;
     this.controller.setActionHeld(event.button,true);
     if(this.campaign.state.phase==='lab'){this.campaign.lab!.press(event.button,true);return;}
     if(event.button!==0)return;
@@ -203,13 +233,13 @@ export class Game {
   private onAttackEnd = (event:MouseEvent) => {this.controller.setActionHeld(event.button,false);if(!this.campaign||this.switchingFloor)return;if(this.campaign.state.phase==='lab')this.campaign.lab!.press(event.button,false);if(event.button===0&&this.campaign.state.phase==='store')this.campaign.store.pressAttack(false,this.camera);};
 
   trackQuest(id:string|null){if(this.campaign.state.phase==='lab')this.campaign.lab!.trackQuest(id);else if(this.campaign.state.phase==='store')this.campaign.store.trackQuest(id);else this.campaign.forest.trackQuest(id);this.publishStatus();}
-  openMap(){if(!['forest','store','lab'].includes(this.campaign.state.phase))return;this.mapOpen=true;this.journalOpen=false;document.exitPointerLock();this.publishStatus();}
+  openMap(){if(!['forest','store','lab'].includes(this.campaign.state.phase))return;this.mapOpen=true;this.journalOpen=false;this.pause();this.publishStatus();}
   closeMap(){this.mapOpen=false;this.publishStatus();}
-  openJournal(){this.mapOpen=false;this.journalOpen=true;document.exitPointerLock();this.publishStatus();}
+  openJournal(){this.mapOpen=false;this.journalOpen=true;this.pause();this.publishStatus();}
   closeJournal(){this.journalOpen=false;this.publishStatus();}
   private lastWeaponWheel=0;
   private onWeaponWheel=(event:WheelEvent)=>{
-    if(this.switchingFloor||!this.campaign||this.mapOpen||this.journalOpen||document.hidden||document.pointerLockElement!==this.canvas||this.campaign.cinematic||event.ctrlKey||event.metaKey||event.deltaY===0)return;
+    if(this.switchingFloor||!this.campaign||this.mapOpen||this.journalOpen||document.hidden||!this.playing||this.campaign.cinematic||event.ctrlKey||event.metaKey||event.deltaY===0)return;
     const phase=this.campaign.state.phase;
     this.controller.noteActivity();
     if(phase!=='lab'&&phase!=='store')return;
@@ -221,10 +251,10 @@ export class Game {
   };
   private onAction = (event: KeyboardEvent) => {
     if(this.switchingFloor)return;
-    if(event.code==='Escape'&&document.pointerLockElement===this.canvas){document.exitPointerLock();return;}
+    if(event.code==='Escape'&&this.playing){this.pause();return;}
     if(this.mapOpen&&['KeyG','Escape'].includes(event.code)&&!event.repeat){event.preventDefault();this.closeMap();if(event.code==='KeyG')void this.enter();return;}
     if(event.code==='KeyJ'&&this.journalOpen&&!event.repeat){this.closeJournal();return;}
-    if (document.pointerLockElement !== this.canvas || event.repeat || event.ctrlKey || event.metaKey) return;
+    if (!this.playing || event.repeat || event.ctrlKey || event.metaKey) return;
     if(event.code==='Digit9'&&!['store','lab'].includes(this.campaign.state.phase))return;
     if (!['KeyF', 'KeyE', 'Digit1', 'Digit2', 'KeyM', 'KeyR', 'KeyB', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'KeyJ','KeyG'].includes(event.code)) return;
     event.preventDefault();
@@ -232,10 +262,10 @@ export class Game {
     if(this.campaign.state.phase==='store'&&this.campaign.store.creatures.grab&&event.code==='KeyE'){this.campaign.store.creatures.tap();return;}
     if (this.campaign.cinematic && event.code !== 'KeyM') return;
     this.controller.noteActivity();
-    if(this.campaign.state.phase==='lab'){const lab=this.campaign.lab!;if(['Digit3','Digit9','Digit0'].includes(event.code)){lab.equip(event.code==='Digit3'?'crowbar':event.code==='Digit9'?'saw':'plasma');return;}if(event.code==='KeyR'){lab.plasma.selectNext();this.campaign.save();return;}if(event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)document.exitPointerLock();this.publishStatus();return;}}
+    if(this.campaign.state.phase==='lab'){const lab=this.campaign.lab!;if(['Digit3','Digit9','Digit0'].includes(event.code)){lab.equip(event.code==='Digit3'?'crowbar':event.code==='Digit9'?'saw':'plasma');return;}if(event.code==='KeyR'){lab.plasma.selectNext();this.campaign.save();return;}if(event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)this.pause();this.publishStatus();return;}}
     if(this.campaign.state.phase==='store'&&['Digit3','Digit9'].includes(event.code)){this.campaign.store.equip(event.code==='Digit3'?'crowbar':'saw');this.publishStatus();return;}
     if(['forest','store','lab'].includes(this.campaign.state.phase)&&event.code==='KeyG'){this.openMap();return;}
-    if(['forest','store'].includes(this.campaign.state.phase)&&event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)document.exitPointerLock();this.publishStatus();return;}
+    if(['forest','store'].includes(this.campaign.state.phase)&&event.code==='KeyJ'){this.journalOpen=!this.journalOpen;if(this.journalOpen)this.pause();this.publishStatus();return;}
     if(['forest','store'].includes(this.campaign.state.phase)&&['Digit7','Digit8'].includes(event.code)){this.campaign.forest.useSupply(event.code==='Digit7'?'chequshka':'infusion');this.publishStatus();return;}
     if (['forest','store'].includes(this.campaign.state.phase) && ['Digit3','Digit4','Digit5','Digit6'].includes(event.code)) {
       const f=this.campaign.state.forest!;
@@ -297,7 +327,7 @@ export class Game {
   }
 
   private publishStatus() {
-    const active = document.pointerLockElement === this.canvas;
+    const active = this.playing;
     const driving = this.bus.physics.occupied;
     const playable = !this.campaign.cinematic;
     const lab=this.campaign.state.phase==='lab'?this.campaign.lab:null;
@@ -341,7 +371,7 @@ export class Game {
     if(this.switchingFloor){this.frame=requestAnimationFrame(this.animate);return;}
     const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.05) : 1 / 60;
     this.lastTime = time;
-    const active = document.pointerLockElement === this.canvas && !document.hidden;
+    const active = this.playing && !document.hidden;
     const cinematic = this.campaign.cinematic;
     // Fixed-size substeps make gravity and collisions stable at low frame rates.
     const steps = Math.ceil(dt / (1 / 120));
@@ -390,6 +420,7 @@ export class Game {
     document.removeEventListener('keydown', this.onAction); document.removeEventListener('mousedown', this.onAttack); document.removeEventListener('mouseup',this.onAttackEnd);
     document.removeEventListener('pointerlockchange', this.onPlayState);
     document.removeEventListener('visibilitychange', this.onPlayState);
+    window.removeEventListener('blur', this.onWindowBlur);
     this.menuBackdrop?.dispose();this.campaign.dispose(); this.audio.dispose(); this.items.dispose(); this.flashlight.dispose();
     this.controller.dispose(); this.billboards.dispose();
     const geometries = new Set<THREE.BufferGeometry>();
